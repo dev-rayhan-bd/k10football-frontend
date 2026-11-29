@@ -608,7 +608,7 @@ export const CreateGameReportWizard = ({
       const awayScore =
         rawAway !== undefined && rawAway !== null && !isNaN(Number(rawAway)) ? Number(rawAway) : prev.awayScore;
       const dob = pick(pInfo.dateOfBirth, pObj.dateOfBirth, pObj.dob, prev.dob, profile.dateOfBirth);
-      const storedMinutes = formatMinutesPlayed(pick(apiReport.minutesPlayed, apiReport.timePlayedMinutes));
+      const storedMinutes = formatMinutesPlayed(pick(apiReport.matchDuration, apiReport.minutesPlayed, apiReport.timePlayedMinutes));
 
       return {
         ...prev,

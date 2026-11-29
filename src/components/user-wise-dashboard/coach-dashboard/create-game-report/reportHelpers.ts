@@ -46,6 +46,10 @@ export const formatMinutesPlayed = (val: string | number | undefined | null): st
     const parts = str.split(":");
     m = parseInt(parts[0], 10);
     s = parseInt(parts[1], 10);
+  } else if (/^\d+(\.\d+)?$/.test(str)) {
+    const num = parseFloat(str);
+    m = Math.floor(num);
+    s = Math.round((num - m) * 60);
   } else {
     m = parseInt(str.replace(/[^\d]/g, ""), 10);
     s = 0;
@@ -97,7 +101,7 @@ export const mapSavedReportForPreview = (apiReport: any, profile: any = {}) => {
       ? (apiReport.categoryRatings as Record<string, number>)
       : undefined;
 
-  const minutesRaw = dbOnly(apiReport?.minutesPlayed ?? apiReport?.timePlayedMinutes);
+  const minutesRaw = dbOnly(apiReport?.matchDuration ?? apiReport?.minutesPlayed ?? apiReport?.timePlayedMinutes);
   const dbDob = dbOnly(pInfo.dateOfBirth ?? apiReport?.dateOfBirth);
   const dbDate = dbOnly(apiReport?.gameDate ?? apiReport?.date);
   const chars = [pInfo.characteristics, apiReport?.characteristics].find((c) => Array.isArray(c) && c.length > 0);
