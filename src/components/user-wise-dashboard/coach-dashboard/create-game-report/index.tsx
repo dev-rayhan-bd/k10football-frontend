@@ -595,10 +595,18 @@ export const CreateGameReportWizard = ({
     // Priority per field: saved report → what the user already entered (draft) → player profile.
     // The details endpoint may omit some fields, so a missing value never wipes entered data.
     setFormData(prev => {
-      const own = pick(apiReport.ownTeam, apiReport.team1, prev.ownTeam);
-      const opp = pick(apiReport.opponentTeam, apiReport.team2, prev.opponentTeam);
-      const homeScore = typeof apiReport.homeScore === "number" ? apiReport.homeScore : prev.homeScore;
-      const awayScore = typeof apiReport.awayScore === "number" ? apiReport.awayScore : prev.awayScore;
+      const mInfo =
+        apiReport.matchInformation && typeof apiReport.matchInformation === "object"
+          ? (apiReport.matchInformation as Record<string, any>)
+          : {};
+      const own = pick(apiReport.ownTeam, apiReport.team1, mInfo.ownTeam, prev.ownTeam);
+      const opp = pick(apiReport.opponentTeam, apiReport.team2, mInfo.opponentTeam, prev.opponentTeam);
+      const rawHome = apiReport.homeScore ?? apiReport.ownTeamScore ?? mInfo.homeScore ?? mInfo.ownTeamScore;
+      const rawAway = apiReport.awayScore ?? apiReport.opponentTeamScore ?? mInfo.awayScore ?? mInfo.opponentTeamScore;
+      const homeScore =
+        rawHome !== undefined && rawHome !== null && !isNaN(Number(rawHome)) ? Number(rawHome) : prev.homeScore;
+      const awayScore =
+        rawAway !== undefined && rawAway !== null && !isNaN(Number(rawAway)) ? Number(rawAway) : prev.awayScore;
       const dob = pick(pInfo.dateOfBirth, pObj.dateOfBirth, pObj.dob, prev.dob, profile.dateOfBirth);
       const storedMinutes = formatMinutesPlayed(pick(apiReport.minutesPlayed, apiReport.timePlayedMinutes));
 
@@ -626,14 +634,17 @@ export const CreateGameReportWizard = ({
         gameLocation: pick(apiReport.gameLocation, apiReport.stadium, apiReport.location, prev.gameLocation).toUpperCase(),
         matchResult: pick(
           apiReport.matchResult,
+          mInfo.matchResult,
           prev.matchResult,
           own && opp ? `${own} ${homeScore ?? 0} X ${awayScore ?? 0} ${opp}`.toUpperCase() : ""
         ),
-        weather: pick(apiReport.weather, prev.weather).toUpperCase(),
-        // Skip 0 from API — it means unset, not an actual 0°C measurement
-        temperature: (apiReport.temperature !== 0 && apiReport.temperature != null)
-          ? String(apiReport.temperature).trim() || prev.temperature
-          : prev.temperature,
+        weather: pick(apiReport.weather, mInfo.weather, prev.weather).toUpperCase(),
+        temperature:
+          (apiReport.temperature ?? mInfo.temperature) !== undefined &&
+          (apiReport.temperature ?? mInfo.temperature) !== null &&
+          String(apiReport.temperature ?? mInfo.temperature).trim() !== ""
+            ? String(apiReport.temperature ?? mInfo.temperature).trim()
+            : prev.temperature,
         opponentTeam: opp,
         ownTeam: own,
         homeScore,
@@ -960,8 +971,8 @@ export const CreateGameReportWizard = ({
       coachFeedback: feedback,
       ...(formData.weather && { weather: String(formData.weather).toUpperCase() }),
       ...(!isNaN(tempVal) && { temperature: tempVal }),
-      ...(hScore >= 0 && { homeScore: hScore }),
-      ...(aScore >= 0 && { awayScore: aScore }),
+      ...(hScore >= 0 && { homeScore: hScore, ownTeamScore: hScore }),
+      ...(aScore >= 0 && { awayScore: aScore, opponentTeamScore: aScore }),
       ...(derivedResult && { matchResult: derivedResult }),
     } as ICompleteSelfGameReportPayload;
   };

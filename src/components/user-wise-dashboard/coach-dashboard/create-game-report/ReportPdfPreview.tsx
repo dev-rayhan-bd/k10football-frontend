@@ -207,6 +207,9 @@ const ReportPdfPreview = ({
   const scoreText = (v: unknown) =>
     v === undefined || v === null || String(v).trim() === "" ? NA : String(v);
 
+  const homeScoreVal = formData.homeScore ?? formData.ownTeamScore;
+  const awayScoreVal = formData.awayScore ?? formData.opponentTeamScore;
+
   const matchResultText = (() => {
     const raw = String(formData?.matchResult ?? "").trim();
     if (raw) return raw;
@@ -215,7 +218,7 @@ const ReportPdfPreview = ({
     const own = String(formData?.ownTeam ?? "").trim();
     const opp = String(formData?.opponentTeam ?? "").trim();
     return own && opp
-      ? `${own} ${formData.homeScore ?? 0} X ${formData.awayScore ?? 0} ${opp}`
+      ? `${own} ${homeScoreVal ?? 0} X ${awayScoreVal ?? 0} ${opp}`
       : NA;
   })();
 
@@ -232,8 +235,8 @@ const ReportPdfPreview = ({
     { label: "GAME DATE", value: show(formData.gameDate) },
     { label: "GAME TYPE", value: show(formData.gameType) },
     { label: "GAME LOCATION", value: show(formData.gameLocation) },
-    { label: "HOME SCORE", value: scoreText(formData.homeScore) },
-    { label: "AWAY SCORE", value: scoreText(formData.awayScore) },
+    { label: "HOME SCORE", value: scoreText(homeScoreVal) },
+    { label: "AWAY SCORE", value: scoreText(awayScoreVal) },
     { label: "WEATHER / TEMPERATURE", value: weatherText },
     { label: "MATCH RESULT", value: matchResultText, wide: true },
   ];
@@ -470,19 +473,21 @@ const ReportPdfPreview = ({
               </div>
               {/* FUT player card photo preview */}
               <div className="col-span-4 flex justify-end">
-                <div className="w-36 h-48 border-2 border-sky-400 bg-sky-50 rounded-2xl p-2 relative shadow-md flex flex-col items-center justify-between">
+                <div className="w-36 min-h-48 border-2 border-sky-400 bg-sky-50 rounded-2xl p-2.5 relative shadow-md flex flex-col items-center justify-between gap-1">
                   {/* FUT card header */}
                   <div className="flex justify-between w-full items-start">
-                    <div className="flex flex-col items-center">
+                    <div className="flex flex-col items-center gap-1">
                       <div
-                        className="text-2xl font-black text-sky-600 font-orbitron italic leading-none"
+                        className="text-2xl font-black text-sky-600 font-orbitron italic leading-tight"
                         title={overallRating === null ? AFTER_SUBMIT_HINT : "Overall rating"}
                       >
                         {overallText}
                       </div>
-                      <div className="text-[8px] font-bold text-sky-500 uppercase font-orbitron leading-none mt-0.5">{isGK ? "GK" : displayPosition.slice(0, 3)}</div>
+                      <div className="text-[9px] font-bold text-sky-500 uppercase font-orbitron leading-tight">
+                        {isGK ? "GK" : displayPosition.slice(0, 3)}
+                      </div>
                     </div>
-                    <Image src="/logo.png" alt="Club Logo" className="w-5 h-5 object-contain" width={50} height={50} />
+                    <Image src="/logo.png" alt="Club Logo" className="w-5 h-5 object-contain shrink-0" width={50} height={50} />
                   </div>
                   {/* Player image in FUT Card */}
                   <div className="w-24 h-28 overflow-hidden relative mt-1 flex items-end justify-center">
@@ -608,69 +613,73 @@ const ReportPdfPreview = ({
               </div>
             </div>
             {/* Diagrams Section */}
-            <div className="relative z-10 grid grid-cols-2 items-start gap-8 mt-4 mb-4 shrink-0">
+            <div className="relative z-10 grid grid-cols-2 items-stretch gap-8 mt-4 mb-4 shrink-0">
               {/* Goal Diagram */}
-              <div className="bg-slat-200 border border-slate-200 rounded-3xl overflow-hidden flex flex-col items-center w-full">
+              <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-md flex flex-col items-center w-full">
                 <div className="bg-slate-100 py-2 px-4 text-center border-b border-slate-200 w-full">
                   <span className="text-[10px] font-black text-slate-800 uppercase tracking-widest font-orbitron">
                     {isGK ? "Accurate Save" : "Accurate Shots"}
                   </span>
                 </div>
-                <div className="relative overflow-hidden w-full bg-white" style={{ aspectRatio: "800/500" }}>
-                  <Image src="/goal-bar.png" alt="Goal" className="w-full h-auto block scale-[1.4] origin-[50%_90%]" width={800} height={500} />
-                  {(!goalMarkers || goalMarkers.length === 0) && (
-                    <div className="absolute inset-x-0 bottom-3 flex justify-center">
-                      <span className="rounded bg-white/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-700 font-orbitron">
-                        {isGK ? "No saves recorded" : "No shots recorded"}
-                      </span>
-                    </div>
-                  )}
-                  {goalMarkers?.map((marker: any, idx: number) => (
-                    <div key={idx} className="absolute w-6 h-6 -ml-3 -mt-3 flex items-center justify-center drop-shadow-lg" style={{ left: `${marker.x}%`, top: `${marker.y}%` }}>
-                      <span className="text-lg leading-none">{isGK ? "🧤" : "⚽"}</span>
-                    </div>
-                  ))}
+                <div className="w-full h-64 bg-[#07152b] flex items-center justify-center overflow-hidden">
+                  <div className="relative h-full inline-block">
+                    <Image src="/goal-bar.png" alt="Goal" className="h-full w-auto block" width={800} height={500} />
+                    {(!goalMarkers || goalMarkers.length === 0) && (
+                      <div className="absolute inset-x-0 bottom-3 flex justify-center">
+                        <span className="rounded bg-white/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-700 font-orbitron">
+                          {isGK ? "No saves recorded" : "No shots recorded"}
+                        </span>
+                      </div>
+                    )}
+                    {goalMarkers?.map((marker: any, idx: number) => (
+                      <div key={idx} className="absolute w-6 h-6 -ml-3 -mt-3 flex items-center justify-center drop-shadow-lg" style={{ left: `${marker.x}%`, top: `${marker.y}%` }}>
+                        <span className="text-lg leading-none">{isGK ? "🧤" : "⚽"}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {/* Pitch Diagram */}
-              <div className="bg-[#121212]/90 border border-slate-200 rounded-3xl overflow-hidden shadow-xl flex flex-col items-center w-full">
+              <div className="bg-[#092b15] border border-slate-200 rounded-3xl overflow-hidden shadow-md flex flex-col items-center w-full">
                 <div className="bg-slate-100 py-2 px-4 text-center border-b border-slate-200 w-full">
                   <span className="text-[10px] font-black text-slate-800 uppercase tracking-widest font-orbitron">
                     {isGK ? "Accurate Saves" : "Accurate Assist"}
                   </span>
                 </div>
-                <div className="relative w-full bg-[#092b15]" style={{ aspectRatio: "500/700" }}>
-                  <Image src="/field.png" alt="Pitch" className="w-full h-full object-cover" width={500} height={700} />
-                  {(!pitchMarkers || pitchMarkers.length === 0) && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="rounded bg-white/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-700 font-orbitron">
-                        {isGK ? "No saves recorded" : "No assists recorded"}
-                      </span>
-                    </div>
-                  )}
-                  {pitchMarkers?.map((line: any, idx: number) => {
-                    const dx = line.x2 - line.x1;
-                    const dy = line.y2 - line.y1;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    return (
-                      <svg key={idx} className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-md overflow-visible">
-                        <defs>
-                          <marker id={`arrowhead-pdf2-${idx}`} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                            <polygon points="0 0, 6 3, 0 6" fill="black" />
-                          </marker>
-                        </defs>
-                        {dist >= 1 && (
-                          <line x1={`${line.x1}%`} y1={`${line.y1}%`} x2={`${line.x2}%`} y2={`${line.y2}%`} stroke="black" strokeWidth="3" markerEnd={`url(#arrowhead-pdf2-${idx})`} />
-                        )}
-                        <foreignObject x={`calc(${line.x1}% - 8px)`} y={`calc(${line.y1}% - 8px)`} width="16" height="16">
-                          <div className="w-full h-full flex items-center justify-center bg-white/20 rounded-full backdrop-blur-sm shadow-sm border border-white/50">
-                            <span className="text-[10px] leading-none drop-shadow-md">⚽</span>
-                          </div>
-                        </foreignObject>
-                      </svg>
-                    );
-                  })}
+                <div className="w-full h-64 bg-[#092b15] flex items-center justify-center overflow-hidden">
+                  <div className="relative h-full inline-block">
+                    <Image src="/field.png" alt="Pitch" className="h-full w-auto block" width={500} height={700} />
+                    {(!pitchMarkers || pitchMarkers.length === 0) && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="rounded bg-white/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-700 font-orbitron">
+                          {isGK ? "No saves recorded" : "No assists recorded"}
+                        </span>
+                      </div>
+                    )}
+                    {pitchMarkers?.map((line: any, idx: number) => {
+                      const dx = line.x2 - line.x1;
+                      const dy = line.y2 - line.y1;
+                      const dist = Math.sqrt(dx * dx + dy * dy);
+                      return (
+                        <svg key={idx} className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-md overflow-visible">
+                          <defs>
+                            <marker id={`arrowhead-pdf2-${idx}`} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                              <polygon points="0 0, 6 3, 0 6" fill="black" />
+                            </marker>
+                          </defs>
+                          {dist >= 1 && (
+                            <line x1={`${line.x1}%`} y1={`${line.y1}%`} x2={`${line.x2}%`} y2={`${line.y2}%`} stroke="black" strokeWidth="3" markerEnd={`url(#arrowhead-pdf2-${idx})`} />
+                          )}
+                          <foreignObject x={`calc(${line.x1}% - 8px)`} y={`calc(${line.y1}% - 8px)`} width="16" height="16">
+                            <div className="w-full h-full flex items-center justify-center bg-white/20 rounded-full backdrop-blur-sm shadow-sm border border-white/50">
+                              <span className="text-[10px] leading-none drop-shadow-md">⚽</span>
+                            </div>
+                          </foreignObject>
+                        </svg>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
