@@ -469,7 +469,7 @@ const CvClubSection = ({ editable = false }: { editable?: boolean }) => {
                                             width={80}
                                             height={80}
                                             unoptimized={Boolean(typeof club.logo === "string" && (club.logo.startsWith("data:") || club.logo.startsWith("blob:")))}
-                                            className="object-contain p-2"
+                                            className="size-full object-contain p-2.5 sm:p-3"
                                         />
                                         {editable && (
                                             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/logo:opacity-100 flex items-center justify-center transition-opacity">

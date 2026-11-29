@@ -13,42 +13,7 @@ import { useGetPlayersQuery } from "@/redux/features/player/playerApi";
 import { getShortForm, cn } from "@/lib/utils";
 import { CvsFilterState } from "./SearchBar";
 import { ChevronLeft, ChevronRight, UserX } from "lucide-react";
-
-const COUNTRY_CODES: Record<string, string> = {
-  france: "fr",
-  china: "cn",
-  "united kingdom": "gb",
-  uk: "gb",
-  "great britain": "gb",
-  england: "gb-eng",
-  "united states": "us",
-  usa: "us",
-  spain: "es",
-  japan: "jp",
-  brazil: "br",
-  croatia: "hr",
-  ghana: "gh",
-  ireland: "ie",
-  serbia: "rs",
-  argentina: "ar",
-  bangladesh: "bd",
-  portugal: "pt",
-  germany: "de",
-  italy: "it",
-  netherlands: "nl",
-  belgium: "be",
-  nigeria: "ng",
-  senegal: "sn",
-  morocco: "ma",
-  colombia: "co",
-  uruguay: "uy",
-};
-
-const getFlagUrl = (countryName: string) => {
-  if (!countryName) return "";
-  const code = COUNTRY_CODES[countryName.toLowerCase().trim()];
-  return code ? `https://flagcdn.com/w40/${code}.png` : "";
-};
+import { getFlagUrl } from "./player-cv-details/bio-components/bioConstants";
 
 interface PlayersProps {
   filters?: CvsFilterState;
@@ -191,7 +156,7 @@ const Players = ({ filters, onResetFilters }: PlayersProps) => {
             const jerseyNumber = player.jerseyNumber ?? player.shirtNo ?? player.shirtNumber ?? ((index % 99) + 1);
 
             // Flag and Country:
-            const country = player.country || player.birthCountry || "Bangladesh";
+            const country = player.birthCountry || player.country || player.fifaCardStats?.country || "Bangladesh";
             const flagSrc = getFlagUrl(country) || flag1.src;
 
             // Player image:
@@ -263,6 +228,14 @@ const Players = ({ filters, onResetFilters }: PlayersProps) => {
                 : cardType === "white"
                   ? "drop-shadow-[0_0_10px_rgba(255,255,255,0.5)] hover:drop-shadow-[0_0_25px_rgba(255,255,255,0.95)]"
                   : "drop-shadow-[0_0_10px_rgba(251,113,133,0.5)] hover:drop-shadow-[0_0_25px_rgba(251,113,133,0.95)]";
+
+            const isGK =
+              Boolean(player.fifaCardStats?.isGoalkeeper) ||
+              shortPos === "GK" ||
+              String(player.position || "").toUpperCase().includes("GOAL");
+            const cardLabels = isGK
+              ? { pac: "DIV", sho: "HAN", pas: "KIC", dri: "REF", def: "SPD", phy: "POS" }
+              : { pac: "PAC", sho: "SHO", pas: "PAS", dri: "DRI", def: "DEF", phy: "PHY" };
 
             return (
               <div
@@ -367,15 +340,15 @@ const Players = ({ filters, onResetFilters }: PlayersProps) => {
                       <div className="flex-1 flex flex-col gap-1.5">
                         <div className="flex justify-between items-center px-1">
                           <span className="font-extrabold text-lg sm:text-xl text-gray-950 leading-none">{stats.pac}</span>
-                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">PAC</span>
+                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">{cardLabels.pac}</span>
                         </div>
                         <div className="flex justify-between items-center px-1">
                           <span className="font-extrabold text-lg sm:text-xl text-gray-950 leading-none">{stats.sho}</span>
-                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">SHO</span>
+                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">{cardLabels.sho}</span>
                         </div>
                         <div className="flex justify-between items-center px-1">
                           <span className="font-extrabold text-lg sm:text-xl text-gray-950 leading-none">{stats.pas}</span>
-                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">PAS</span>
+                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">{cardLabels.pas}</span>
                         </div>
                       </div>
                       <div className="h-16 border-r-2 border-black/10 mx-1"></div>
@@ -383,15 +356,15 @@ const Players = ({ filters, onResetFilters }: PlayersProps) => {
                       <div className="flex-1 flex flex-col gap-1.5">
                         <div className="flex justify-between items-center px-1">
                           <span className="font-extrabold text-lg sm:text-xl text-gray-950 leading-none">{stats.dri}</span>
-                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">DRI</span>
+                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">{cardLabels.dri}</span>
                         </div>
                         <div className="flex justify-between items-center px-1">
                           <span className="font-extrabold text-lg sm:text-xl text-gray-950 leading-none">{stats.def}</span>
-                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">DEF</span>
+                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">{cardLabels.def}</span>
                         </div>
                         <div className="flex justify-between items-center px-1">
                           <span className="font-extrabold text-lg sm:text-xl text-gray-950 leading-none">{stats.phy}</span>
-                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">PHY</span>
+                          <span className="font-bold text-sm sm:text-[15px] text-gray-700 leading-none">{cardLabels.phy}</span>
                         </div>
                       </div>
                     </div>

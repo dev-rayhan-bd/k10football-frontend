@@ -249,32 +249,43 @@ export const CoachPlayerFifaCardSection = () => {
                 <div className="w-[85%] h-px bg-white/30 my-1" />
 
                 {/* 6 Core FIFA Stats Grid */}
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1 w-full max-w-[220px] text-xs sm:text-sm font-bold text-white">
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70">PAC</span>
-                    <span className="font-black text-white">{currentStats.pac}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70">DRI</span>
-                    <span className="font-black text-white">{currentStats.dri}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70">SHO</span>
-                    <span className="font-black text-white">{currentStats.sho}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70">DEF</span>
-                    <span className="font-black text-white">{currentStats.def}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70">PAS</span>
-                    <span className="font-black text-white">{currentStats.pas}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70">PHY</span>
-                    <span className="font-black text-white">{currentStats.phy}</span>
-                  </div>
-                </div>
+                {(() => {
+                  const isGK =
+                    Boolean((playerData as any)?.fifaCardStats?.isGoalkeeper) ||
+                    String(playerData?.position || "").toUpperCase().includes("GK") ||
+                    String(playerData?.position || "").toUpperCase().includes("GOAL");
+                  const lbl = isGK
+                    ? { pac: "DIV", sho: "HAN", pas: "KIC", dri: "REF", def: "SPD", phy: "POS" }
+                    : { pac: "PAC", sho: "SHO", pas: "PAS", dri: "DRI", def: "DEF", phy: "PHY" };
+                  return (
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-1 w-full max-w-[220px] text-xs sm:text-sm font-bold text-white">
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/70">{lbl.pac}</span>
+                        <span className="font-black text-white">{currentStats.pac}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/70">{lbl.dri}</span>
+                        <span className="font-black text-white">{currentStats.dri}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/70">{lbl.sho}</span>
+                        <span className="font-black text-white">{currentStats.sho}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/70">{lbl.def}</span>
+                        <span className="font-black text-white">{currentStats.def}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/70">{lbl.pas}</span>
+                        <span className="font-black text-white">{currentStats.pas}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/70">{lbl.phy}</span>
+                        <span className="font-black text-white">{currentStats.phy}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>

@@ -12,44 +12,13 @@ import { useGetAllCoachesQuery } from "@/redux/features/coach/coachApi";
 import { cn } from "@/lib/utils";
 import { CvsFilterState } from "./SearchBar";
 import { ChevronLeft, ChevronRight, UserX } from "lucide-react";
-
-const COUNTRY_CODES: Record<string, string> = {
-  france: "fr",
-  china: "cn",
-  "united kingdom": "gb",
-  uk: "gb",
-  "great britain": "gb",
-  england: "gb-eng",
-  "united states": "us",
-  usa: "us",
-  spain: "es",
-  japan: "jp",
-  brazil: "br",
-  croatia: "hr",
-  ghana: "gh",
-  ireland: "ie",
-  serbia: "rs",
-  argentina: "ar",
-  bangladesh: "bd",
-  portugal: "pt",
-  germany: "de",
-  italy: "it",
-  netherlands: "nl",
-  belgium: "be",
-  nigeria: "ng",
-  senegal: "sn",
-  morocco: "ma",
-  colombia: "co",
-  uruguay: "uy",
-};
+import { getFlagUrl as resolveFullFlagUrl } from "./player-cv-details/bio-components/bioConstants";
 
 const getFlagUrl = (countryName?: string, flagCode?: string) => {
   if (flagCode && flagCode.length === 2) {
     return `https://flagcdn.com/w40/${flagCode.toLowerCase()}.png`;
   }
-  if (!countryName) return "";
-  const code = COUNTRY_CODES[countryName.toLowerCase().trim()];
-  return code ? `https://flagcdn.com/w40/${code}.png` : "";
+  return countryName ? resolveFullFlagUrl(countryName) : "";
 };
 
 interface Coach {

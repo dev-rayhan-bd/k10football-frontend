@@ -134,7 +134,10 @@ export const playerApi = apiSlice.injectEndpoints({
                         return;
                     }
                     if (status !== 401) {
-                        ErrorToast(message);
+                        const displayMessage = typeof message === "string" && message.startsWith("Invalid player style:")
+                            ? "Goalkeeper styles are not yet supported by the server. Please try again later."
+                            : message;
+                        ErrorToast(displayMessage);
                     }
                 }
             },

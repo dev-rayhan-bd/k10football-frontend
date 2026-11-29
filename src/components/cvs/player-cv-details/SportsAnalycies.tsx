@@ -33,8 +33,14 @@ const getResultColor = (result: "W" | "D" | "L") => {
 
 const getResultText = (result: "W" | "D" | "L") => result;
 
+const isGkPos = (pos: unknown) => {
+  const p = String(pos ?? "").toLowerCase();
+  return p === "gk" || p.includes("goalkeeper");
+};
+
 const SportsAnalycies = ({ editable = false }: { editable?: boolean }) => {
   const { cvData, playerData } = usePlayer();
+  const playerPosition = cvData?.position || (playerData as any)?.position || "";
 
   // Canonical DB data: recentMatches from player CV. Strictly NO fallback to hardcoded mock/fake matches.
   const rawMatches: any[] =
@@ -72,6 +78,15 @@ const SportsAnalycies = ({ editable = false }: { editable?: boolean }) => {
         : m.date
       : m.matchDate || "Recent";
 
+    // GK-specific stats (read from stats sub-object or top-level fields)
+    const st = m.stats || {};
+    const gkSaves = Number(st.save ?? st.savesAccurate ?? m.saves ?? 0) + Number(st.save1v1 ?? 0);
+    const gkBigSaves = Number(st.bigSave ?? st.handling ?? m.bigSaves ?? 0);
+    const gkGoodPass = Number(st.distributionCompleted ?? m.goodPass ?? 0);
+    const gkBadPass = Number(st.distributionFailed ?? m.badPass ?? 0);
+    const gkGoalsConceded = Number(st.goalConceded ?? st.goalUnsave ?? m.goalsConceded ?? 0);
+    const matchPos = m.position || m.playerInfo?.position || "";
+
     return {
       id: m._id || idx + 1,
       reportId: typeof m._id === "string" ? m._id : "",
@@ -96,6 +111,13 @@ const SportsAnalycies = ({ editable = false }: { editable?: boolean }) => {
       isVerified: Boolean(m.isVerified || m.isProfessionallyVerified),
       reportPdfUrl: m.reportPdfUrl || null,
       characteristics: m.playerInfo?.characteristics || m.characteristics || ["Agile", "Fast", "Playmaker"],
+      // GK stats
+      isGK: isGkPos(matchPos) || isGkPos(playerPosition),
+      gkSaves,
+      gkBigSaves,
+      gkGoodPass,
+      gkBadPass,
+      gkGoalsConceded,
     };
   });
 
@@ -354,32 +376,51 @@ const SportsAnalycies = ({ editable = false }: { editable?: boolean }) => {
                   </div>
 
                   {/* Stats Grid */}
-                  <div className="mb-4 sm:mb-6 grid grid-cols-4 gap-2 sm:gap-4 border-t border-b border-border/50 py-4 sm:py-6 mt-4">
-                    <div className="text-center">
-                      <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.goals}</div>
-                      <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
-                        Goals
+                  {match.isGK ? (
+                    <div className="mb-4 sm:mb-6 grid grid-cols-5 gap-1 sm:gap-3 border-t border-b border-border/50 py-4 sm:py-6 mt-4">
+                      {[
+                        { value: match.gkSaves, label: "Saves" },
+                        { value: match.gkBigSaves, label: "Big Saves" },
+                        { value: match.gkGoodPass, label: "Good Pass" },
+                        { value: match.gkBadPass, label: "Bad Pass" },
+                        { value: match.gkGoalsConceded, label: "Conceded" },
+                      ].map(({ value, label }) => (
+                        <div key={label} className="text-center">
+                          <div className="text-xl sm:text-3xl font-black text-white mb-1">{value}</div>
+                          <div className="text-[7px] sm:text-[9px] text-gray-500 uppercase font-black tracking-widest truncate">
+                            {label}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mb-4 sm:mb-6 grid grid-cols-4 gap-2 sm:gap-4 border-t border-b border-border/50 py-4 sm:py-6 mt-4">
+                      <div className="text-center">
+                        <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.goals}</div>
+                        <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
+                          Goals
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.assists}</div>
+                        <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
+                          Assists
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.passes}</div>
+                        <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
+                          Passes
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.minutesPlayed}</div>
+                        <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
+                          Minutes
+                        </div>
                       </div>
                     </div>
-                    <div className="text-center">
-                      <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.assists}</div>
-                      <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
-                        Assists
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.passes}</div>
-                      <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
-                        Passes
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-xl sm:text-3xl font-black text-white mb-1">{match.minutesPlayed}</div>
-                      <div className="text-[8px] sm:text-[10px] text-gray-500 uppercase font-black tracking-widest truncate">
-                        Minutes
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Cards and Accuracy + Download Button */}

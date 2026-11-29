@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { IconDeviceFloppy, IconLoader2 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { updatePlayerField } from "@/redux/features/player/playerSlice";
-import { STRENGTH_KEYS, getIndicatorColor, getHexColor } from "./bioConstants";
+import { STRENGTH_KEYS, GK_STRENGTH_KEYS, getIndicatorColor, getHexColor } from "./bioConstants";
 
 interface StrengthSectionProps {
   playerData: any;
@@ -40,6 +40,12 @@ export const StrengthSection = ({
   const [isStrengthDirty, setIsStrengthDirty] = useState(false);
   const [isSavingStrength, setIsSavingStrength] = useState(false);
 
+  const isGoalkeeper =
+    Boolean(playerData?.fifaCardStats?.isGoalkeeper) ||
+    String(playerData?.position || "").toUpperCase().includes("GK") ||
+    String(playerData?.position || "").toUpperCase().includes("GOAL");
+  const activeStrengthKeys = isGoalkeeper ? GK_STRENGTH_KEYS : STRENGTH_KEYS;
+
   // Sync draft when playerData.strengths arrives from API, as long as user hasn't made unsaved changes
   useEffect(() => {
     if (!isStrengthDirty && playerData?.strengths) {
@@ -56,7 +62,7 @@ export const StrengthSection = ({
     const numVal = isNaN(val) ? 1 : Math.max(1, Math.min(99, val));
     setStrengthDraft((prev) => {
       const next = { ...prev, [key]: numVal };
-      const hasDifference = STRENGTH_KEYS.some(
+      const hasDifference = activeStrengthKeys.some(
         ({ key: k }) =>
           (next[k] ?? 50) !== ((playerData?.strengths as any)?.[k] ?? 50)
       );
@@ -72,7 +78,7 @@ export const StrengthSection = ({
       // bar would overwrite (and shift) the others.
       const saved = (playerData?.strengths ?? {}) as Record<string, number>;
       const changed: Record<string, number> = {};
-      STRENGTH_KEYS.forEach(({ key }) => {
+      activeStrengthKeys.forEach(({ key }) => {
         const draftValue = strengthDraft[key];
         if (draftValue === undefined) return;
         const next = clampStrength(draftValue);
@@ -119,12 +125,12 @@ export const StrengthSection = ({
         )}
       </div>
       <div className="space-y-2 text-sm">
-        {STRENGTH_KEYS.map(({ key, label }) => {
+        {activeStrengthKeys.map(({ key, label }) => {
           const value = strengthDraft[key] ?? 50;
           return (
             <div
               key={key}
-              className="grid grid-cols-[80px_1fr_auto] items-center gap-2 p-2 bg-[#1a1a1a]/50 border border-border/50 rounded-lg group hover:bg-[#1a1a1a]/80 transition-colors"
+              className="grid grid-cols-[105px_1fr_auto] items-center gap-2 p-2 bg-[#1a1a1a]/50 border border-border/50 rounded-lg group hover:bg-[#1a1a1a]/80 transition-colors"
             >
               <div className="truncate">
                 <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest leading-none">

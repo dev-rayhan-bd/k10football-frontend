@@ -278,7 +278,7 @@ export interface ICreateSelfGameReportPayload {
   gameLocation: string;
   matchResult: string;
   weather: string;
-  temperature: number;
+  temperature?: number;
   opponentTeam: string;
   ownTeam: string;
   homeScore: number;
@@ -337,6 +337,11 @@ export interface ICompleteSelfGameReportPayload {
     toY: number;
   }>;
   coachFeedback?: string;
+  weather?: string;
+  temperature?: number;
+  homeScore?: number;
+  awayScore?: number;
+  matchResult?: string;
 }
 
 export interface IRequestCoachGameReportPayload {

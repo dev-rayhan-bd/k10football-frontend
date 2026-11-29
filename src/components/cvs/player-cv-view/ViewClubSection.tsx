@@ -87,7 +87,7 @@ export const ViewClubSection = () => {
                     <ClubLogoImage
                       logo={club.logo}
                       name={club.name}
-                      className="object-contain p-2"
+                      className="size-full object-contain p-2.5 sm:p-3"
                     />
                   </div>
                 </div>

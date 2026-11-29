@@ -16,7 +16,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { PencilIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ALL_STYLES, STYLE_ICONS, stylesFromApi } from "./bioConstants";
+import { ALL_STYLES, GK_STYLES, GK_STYLE_SVGS, STYLE_ICONS, isGkPosition, stylesFromApi } from "./bioConstants";
 
 const MAX_STYLES = 4;
 
@@ -31,6 +31,8 @@ export const PlayerStylesSection = ({
   handleUpdate,
   canEditBio,
 }: PlayerStylesSectionProps) => {
+  const isGK = isGkPosition(playerData?.position);
+  const ACTIVE_STYLES = isGK ? GK_STYLES : ALL_STYLES;
   const savedStyles: string[] = stylesFromApi(playerData?.selectedStyleIds);
 
   // Selections are kept as a local draft while the dialog is open and saved
@@ -61,16 +63,17 @@ export const PlayerStylesSection = ({
     setOpen(false);
   };
 
+  const ALL_KNOWN_STYLES = [...ALL_STYLES, ...GK_STYLES];
   const orderedSelectedStyles = (playerData?.selectedStyleIds || [])
     .map((item: any) => {
       if (!item) return null;
       if (typeof item === "object" && item.id) {
-        const found = ALL_STYLES.find((s: any) => s.id === item.id);
+        const found = ALL_KNOWN_STYLES.find((s: any) => s.id === item.id);
         return found || { id: item.id, label: item.label || item.name || item.id };
       }
       const str = String(item).trim();
-      const normalizedId = str.toLowerCase().replace(/\s+/g, "-");
-      const found = ALL_STYLES.find(
+      const normalizedId = str.toLowerCase().replace(/[\s·]+/g, "-");
+      const found = ALL_KNOWN_STYLES.find(
         (s: any) =>
           s.id === str ||
           s.id === normalizedId ||
@@ -85,7 +88,7 @@ export const PlayerStylesSection = ({
       <div className="text-center w-full min-w-0">
         <div className="flex items-center justify-center gap-2 sm:gap-4 mb-4 sm:mb-6 w-full min-w-0">
           <h3 className="text-xl sm:text-2xl font-bold font-heading truncate">
-            Player Style
+            {isGK ? "Goalkeeper Style" : "Player Style"}
           </h3>
           {canEditBio && (
             <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -100,13 +103,13 @@ export const PlayerStylesSection = ({
               </DialogTrigger>
               <DialogContent className="bg-cardBg border-border text-foreground w-[95vw] sm:w-125 max-w-lg max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Select Player Styles (Max {MAX_STYLES})</DialogTitle>
+                  <DialogTitle>Select {isGK ? "Goalkeeper" : "Player"} Styles (Max {MAX_STYLES})</DialogTitle>
                   <DialogDescription>
                     {draft.length}/{MAX_STYLES} selected
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 py-4">
-                  {ALL_STYLES.map((style) => {
+                  {ACTIVE_STYLES.map((style) => {
                     const checked = draft.includes(style.id);
                     const disabled = !checked && draft.length >= MAX_STYLES;
                     return (
@@ -149,6 +152,7 @@ export const PlayerStylesSection = ({
             const badge = STYLE_ICONS[style.id];
             const badgeSrc =
               typeof badge === "string" ? badge : badge?.src || "";
+            const gkSvg = GK_STYLE_SVGS[style.id];
             return (
               <div
                 key={style.id}
@@ -168,9 +172,16 @@ export const PlayerStylesSection = ({
                         target.src = "/placeholder_img.jpg";
                       }}
                     />
+                  ) : gkSvg ? (
+                    <div
+                      className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-lg"
+                      dangerouslySetInnerHTML={{ __html: gkSvg }}
+                    />
                   ) : (
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold text-[10px] sm:text-xs">
-                      {style.label}
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 bg-[#1a2a6c] border-2 border-[#2a3a8c] rotate-45 flex items-center justify-center">
+                      <span className="-rotate-45 text-white font-bold text-[8px] sm:text-[9px] text-center px-1 leading-tight">
+                        {style.label}
+                      </span>
                     </div>
                   )}
                 </div>

@@ -317,7 +317,7 @@ export const PlayerCvViewProvider = ({
       position: data.position || "CM",
       secondaryPositions: Array.isArray(data.secondaryPositions) ? data.secondaryPositions : [],
       jerseyNumber: data.jerseyNumber ?? 10,
-      selectedStyleIds: stylesFromApi(data.playerStyles),
+      selectedStyleIds: stylesFromApi([...(data.playerStyles || []), ...(data.goalkeeperStyles || [])]),
       careerHighlights: Array.isArray(data.accomplishments)
         ? data.accomplishments.map((a: any) => ({
             year: String(a.year || ""),

@@ -49,6 +49,16 @@ export const STRENGTH_KEYS = [
   { key: "heading", label: "HEADING" },
 ];
 
+export const GK_STRENGTH_KEYS = [
+  { key: "dribbling", label: "REFLEXES" },
+  { key: "shooting", label: "HANDLING" },
+  { key: "physical", label: "POSITIONING" },
+  { key: "defending", label: "SPEED" },
+  { key: "pace", label: "DIVING" },
+  { key: "passing", label: "KICKING" },
+  { key: "heading", label: "COMMUNICATION" },
+];
+
 export const ALL_STYLES = [
   { id: "technical", label: "Technical" },
   { id: "finesse-shot", label: "Finesse Shot" },
@@ -70,29 +80,74 @@ export const ALL_STYLES = [
   { id: "whipped-cross", label: "Whipped Cross" },
 ];
 
-const normalizeStyle = (s: unknown) => String(s ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-");
+/**
+ * Inline SVG icons for each GK style (blue diamond + white silhouette).
+ * Keyed by GK_STYLES id.
+ */
+export const GK_STYLE_SVGS: Record<string, string> = {
+  "shot-stopper": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="38" cy="38" r="10"/><path d="M60 42 Q72 30 76 44 Q72 56 60 48Z"/><circle cx="68" cy="62" r="7"/><path d="M30 52 L32 70 L48 68 L44 55Z"/></g></svg>`,
+  "sweeper-keeper": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="none" stroke="white" stroke-width="3"><rect x="28" y="30" width="44" height="28" rx="2"/><line x1="50" y1="30" x2="50" y2="58"/><circle cx="50" cy="44" r="6"/></g><path fill="white" d="M62 60 L70 70 L74 66 L66 56Z"/></svg>`,
+  "aerial-commander": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><path d="M34 50 L40 44 L50 50 L60 44 L66 50 L60 56 L50 50 L40 56Z" opacity="0.9"/><circle cx="50" cy="36" r="8"/><path d="M40 62 L60 62 L60 66 L40 66Z"/></g></svg>`,
+  "ball-playing-keeper": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="40" cy="42" r="10"/><path d="M50 42 Q64 36 72 48" fill="none" stroke="white" stroke-width="3"/><circle cx="68" cy="58" r="8"/><path d="M28 56 L38 62 L44 52 L34 46Z"/></g></svg>`,
+  "one-on-one-specialist": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="36" cy="38" r="6"/><rect x="30" y="46" width="12" height="18" rx="2"/><circle cx="64" cy="46" r="6"/><rect x="58" y="54" width="12" height="10" rx="2"/><path d="M42 54 L58 54" stroke="white" stroke-width="2" stroke-dasharray="3 2"/><circle cx="50" cy="62" r="5"/></g></svg>`,
+  "penalty-specialist": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="none" stroke="white" stroke-width="3"><rect x="28" y="30" width="44" height="28" rx="2"/></g><circle cx="50" cy="66" r="5" fill="white"/><path fill="white" d="M46 42 L48 54 L52 54 L54 42Z M44 58 L56 58 L56 62 L44 62Z"/></svg>`,
+  "rush-out": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="none" stroke="white" stroke-width="3"><rect x="28" y="30" width="30" height="22" rx="2"/></g><g fill="white"><circle cx="68" cy="54" r="6"/><rect x="62" y="62" width="12" height="14" rx="2"/><path d="M50 44 L64 48 L60 54 L48 50Z"/></g></svg>`,
+  "footwork": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><ellipse cx="38" cy="60" rx="10" ry="6" transform="rotate(-20 38 60)"/><ellipse cx="62" cy="62" rx="10" ry="6" transform="rotate(20 62 62)"/><circle cx="50" cy="40" r="10"/><path d="M44 46 Q50 56 56 46" fill="none" stroke="white" stroke-width="2.5"/></g></svg>`,
+  "far-reach": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="50" cy="62" r="8"/><path d="M50 54 L38 32 L46 30 L50 44 L54 30 L62 32Z"/><path d="M32 48 L40 44 L38 52Z" opacity="0.7"/><path d="M68 48 L60 44 L62 52Z" opacity="0.7"/></g></svg>`,
+  "deflector": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="34" cy="42" r="8"/><path d="M30 56 L38 56 L40 68 L28 68Z"/><path d="M42 50 L60 36 L64 42 L46 56Z"/><circle cx="66" cy="62" r="6"/><path d="M60 58 L72 58 L70 66 L62 66Z" opacity="0.6"/></g></svg>`,
+  "cross-claimer": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="50" cy="44" r="10"/><path d="M36 44 Q44 30 50 34 Q56 30 64 44" fill="none" stroke="white" stroke-width="2.5"/><path d="M38 50 L62 50 L60 60 L40 60Z" opacity="0.9"/><path d="M28 42 L36 46 L34 50 L26 46Z"/><path d="M72 42 L64 46 L66 50 L74 46Z"/></g></svg>`,
+  "ball-playing-keeper-passing": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="34" cy="52" r="8"/><circle cx="66" cy="38" r="6"/><path d="M40 48 Q54 28 62 36" fill="none" stroke="white" stroke-width="3"/><path d="M60 42 L70 36 L68 48Z"/><circle cx="62" cy="62" r="5" opacity="0.7"/><path d="M42 58 L56 56 L56 62 L42 62Z" opacity="0.6"/></g></svg>`,
+};
+
+/** Goalkeeper-specific play styles (from /api/v1/players/style-options?position=GK) */
+export const GK_STYLES = [
+  { id: "shot-stopper", label: "Shot Stopper" },
+  { id: "sweeper-keeper", label: "Sweeper Keeper" },
+  { id: "aerial-commander", label: "Aerial Commander" },
+  { id: "ball-playing-keeper", label: "Ball-Playing Keeper" },
+  { id: "one-on-one-specialist", label: "One-on-One Specialist" },
+  { id: "penalty-specialist", label: "Penalty Specialist" },
+  { id: "rush-out", label: "Rush Out / 1v1 Close Down" },
+  { id: "footwork", label: "Footwork" },
+  { id: "far-reach", label: "Far Reach" },
+  { id: "deflector", label: "Deflector" },
+  { id: "cross-claimer", label: "Cross Claimer" },
+  { id: "ball-playing-keeper-passing", label: "Ball-Playing Keeper · Passing" },
+];
+
+export const isGkPosition = (position: unknown): boolean => {
+  const p = String(position ?? "").toLowerCase();
+  return p === "gk" || p === "goalkeeper" || p.includes("goalkeeper");
+};
+
+const normalizeStyle = (s: unknown) =>
+  String(s ?? "").trim().toLowerCase().replace(/[\s_·•]+/g, "-").replace(/-+/g, "-");
+
+const ALL_KNOWN_STYLES_COMBINED = () => [...ALL_STYLES, ...GK_STYLES];
 
 /**
- * Accepts a style id ("finesse-shot") or the backend enum label ("Finesse Shot")
- * and returns the frontend id, or "" if unknown.
+ * Accepts a style id ("finesse-shot", "shot-stopper") or the backend enum label
+ * ("Finesse Shot", "Shot Stopper") and returns the frontend id, or "" if unknown.
  */
 export const toStyleId = (style: unknown): string => {
   const n = normalizeStyle(style);
-  const match = ALL_STYLES.find((s) => s.id === n || normalizeStyle(s.label) === n);
+  const match = ALL_KNOWN_STYLES_COMBINED().find(
+    (s) => s.id === n || normalizeStyle(s.label) === n
+  );
   return match?.id ?? "";
 };
 
-/** Frontend id → backend PLAYER_STYLES enum label (e.g. "finesse-shot" → "Finesse Shot"). */
+/** Frontend id → backend PLAYER_STYLES enum label (e.g. "shot-stopper" → "Shot Stopper"). */
 export const toStyleLabel = (style: unknown): string => {
   const id = toStyleId(style);
-  return ALL_STYLES.find((s) => s.id === id)?.label ?? "";
+  return ALL_KNOWN_STYLES_COMBINED().find((s) => s.id === id)?.label ?? "";
 };
 
-/** Backend `playerStyles` → unique frontend ids. */
+/** Backend `playerStyles` → unique frontend ids (works for outfield AND GK styles). */
 export const stylesFromApi = (styles: unknown): string[] =>
   Array.isArray(styles) ? Array.from(new Set(styles.map(toStyleId).filter(Boolean))) : [];
 
-/** Frontend ids → backend `playerStyles` (enum labels only). */
+/** Frontend ids → backend `playerStyles` enum labels (works for outfield AND GK styles). */
 export const stylesToApi = (styles: unknown): string[] =>
   (Array.isArray(styles) ? styles : [styles]).map(toStyleLabel).filter(Boolean);
 
@@ -351,97 +406,79 @@ export type PitchPhase = "attacking" | "defending";
 
 export interface PitchMarker {
   id: string;
-  phase: PitchPhase;
-  /** 1–3 within its phase */
+  /** 1–3 */
   index: number;
+  name: string;
   x: number;
   y: number;
 }
 
-export const PITCH_MARKERS_PER_PHASE = 3;
+export const PITCH_MARKERS_COUNT = 3;
 
-/** "Attacking 1" … "Defending 3" — stored in the backend `slot` field. */
-export const pitchSlotLabel = (phase: PitchPhase, index: number) =>
-  `${phase === "attacking" ? "Attacking" : "Defending"} ${index}`;
+export const pitchSlotLabel = (index: number) => `POS ${index}`;
 
 const clampPct = (n: number) => Math.max(6, Math.min(94, n));
 
-/**
- * Default layout around the player's natural lateral position: three
- * markers in the attacking half (top of the pitch image) and three in the
- * defending half (bottom).
- */
 const defaultPitchMarkers = (position: string, isFutsal: boolean): PitchMarker[] => {
-  const baseX = _getMarkersForPosition(position, isFutsal)[0]?.x ?? 50;
-  const x = Math.max(22, Math.min(78, baseX));
-  const make = (phase: PitchPhase, index: number, px: number, py: number): PitchMarker => ({
-    id: `${phase}-${index}`,
-    phase,
-    index,
-    x: clampPct(px),
-    y: clampPct(py),
+  const base = _getMarkersForPosition(position, isFutsal).slice(0, PITCH_MARKERS_COUNT);
+  return [1, 2, 3].map((idx) => {
+    const item = base[idx - 1];
+    return {
+      id: `pos-${idx}`,
+      index: idx,
+      name: item?.name || `POS ${idx}`,
+      x: clampPct(item?.x ?? (idx === 1 ? 50 : idx === 2 ? 32 : 68)),
+      y: clampPct(item?.y ?? (idx === 1 ? 26 : 38)),
+    };
   });
-  return [
-    make("attacking", 1, x, 18),
-    make("attacking", 2, x - 16, 30),
-    make("attacking", 3, x + 16, 30),
-    make("defending", 1, x, 82),
-    make("defending", 2, x - 16, 70),
-    make("defending", 3, x + 16, 70),
-  ];
-};
-
-/** Reads the phase/index from a saved marker's `slot` / `role` (e.g. "Attacking 2"). */
-const parseSavedPhase = (m: any): { phase?: PitchPhase; index?: number } => {
-  const text = `${m?.slot ?? ""} ${m?.role ?? ""}`.toLowerCase();
-  const phase: PitchPhase | undefined = text.includes("attack")
-    ? "attacking"
-    : text.includes("defen")
-      ? "defending"
-      : undefined;
-  const num = Number(String(m?.slot ?? "").match(/(\d+)/)?.[1]);
-  return { phase, index: num >= 1 && num <= PITCH_MARKERS_PER_PHASE ? num : undefined };
 };
 
 /**
- * Always returns exactly 6 markers (3 attacking + 3 defending). Saved markers
- * keep their coordinates; legacy markers without a phase are placed by pitch
- * half (top = attacking); any missing slot gets a default spot.
+ * Always returns exactly 3 markers (POS 1, POS 2, POS 3).
+ * Saved markers keep their coordinates; missing slots fall back to position defaults.
  */
 export const buildPitchMarkers = (saved: any[] | undefined, position: string, isFutsal: boolean): PitchMarker[] => {
   const result = defaultPitchMarkers(position, isFutsal);
-  const filled = new Set<string>();
-  const place = (phase: PitchPhase, index: number | undefined, m: any) => {
-    const target =
-      (index && !filled.has(`${phase}-${index}`) && result.find((r) => r.phase === phase && r.index === index)) ||
-      result.find((r) => r.phase === phase && !filled.has(r.id));
-    if (!target) return;
-    target.x = clampPct(Number(m.x));
-    target.y = clampPct(Number(m.y));
-    filled.add(target.id);
-  };
-
   const valid = (Array.isArray(saved) ? saved : []).filter(
     (m) => m && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.y))
   );
-  // Markers with an explicit phase first, then legacy ones by pitch half.
+  if (valid.length === 0) return result;
+
+  const usedIndices = new Set<number>();
   valid.forEach((m) => {
-    const { phase, index } = parseSavedPhase(m);
-    if (phase) place(phase, index, m);
+    const num = Number(String(m?.slot ?? "").match(/(\d+)/)?.[1]);
+    if (num >= 1 && num <= PITCH_MARKERS_COUNT && !usedIndices.has(num)) {
+      const target = result[num - 1];
+      target.x = clampPct(Number(m.x));
+      target.y = clampPct(Number(m.y));
+      usedIndices.add(num);
+    }
   });
+
+  // Fallback for legacy saved markers without numbered slots
+  let nextSlot = 1;
   valid.forEach((m) => {
-    if (parseSavedPhase(m).phase) return;
-    place(Number(m.y) < 50 ? "attacking" : "defending", undefined, m);
+    const num = Number(String(m?.slot ?? "").match(/(\d+)/)?.[1]);
+    if (num >= 1 && num <= PITCH_MARKERS_COUNT) return;
+    while (usedIndices.has(nextSlot) && nextSlot <= PITCH_MARKERS_COUNT) nextSlot++;
+    if (nextSlot <= PITCH_MARKERS_COUNT) {
+      const target = result[nextSlot - 1];
+      target.x = clampPct(Number(m.x));
+      target.y = clampPct(Number(m.y));
+      usedIndices.add(nextSlot);
+      nextSlot++;
+    }
   });
+
   return result;
 };
 
 /** Backend payload for positionMap / futsalMap. */
 export const toPitchMapPayload = (markers: PitchMarker[], playerPosition: string) =>
   markers.map((m) => ({
-    slot: pitchSlotLabel(m.phase, m.index),
-    position: playerPosition || "",
-    role: m.phase === "attacking" ? "Attacking" : "Defending",
+    slot: pitchSlotLabel(m.index),
+    position: playerPosition || m.name || "",
+    role: m.y < 50 ? "Attacking" : "Defending",
     x: Math.round(m.x),
     y: Math.round(m.y),
   }));

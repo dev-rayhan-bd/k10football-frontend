@@ -340,7 +340,7 @@ const CoachClubsSection = ({ editable = true }: { editable?: boolean }) => {
                         alt={club.name || "Club Logo"}
                         width={80}
                         height={80}
-                        className="object-contain p-2"
+                        className="size-full object-contain p-2.5 sm:p-3"
                       />
                     </div>
                   </div>
@@ -415,7 +415,7 @@ const CoachClubsSection = ({ editable = true }: { editable?: boolean }) => {
                           alt="Preview"
                           width={80}
                           height={80}
-                          className="object-contain p-2"
+                          className="size-full object-contain p-2.5 sm:p-3"
                         />
                       ) : (
                         <Upload className="size-6 text-muted-foreground" />
@@ -524,7 +524,7 @@ const CoachClubsSection = ({ editable = true }: { editable?: boolean }) => {
                       alt="Logo Preview"
                       width={80}
                       height={80}
-                      className="object-contain p-2"
+                      className="size-full object-contain p-2.5 sm:p-3"
                     />
                   ) : (
                     <Upload className="size-6 text-muted-foreground" />

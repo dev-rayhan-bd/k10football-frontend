@@ -82,14 +82,32 @@ export const ClubPlayerProfile = () => {
     return "BRONZE";
   };
 
-  const attributes: Attribute[] = [
-    { name: "Pace", score: playerData.strengths.pace, status: getBadgeStatus(playerData.strengths.pace) },
-    { name: "Shooting", score: playerData.strengths.shooting, status: getBadgeStatus(playerData.strengths.shooting) },
-    { name: "Passing", score: playerData.strengths.passing, status: getBadgeStatus(playerData.strengths.passing) },
-    { name: "Dribbling", score: playerData.strengths.dribbling, status: getBadgeStatus(playerData.strengths.dribbling) },
-    { name: "Defending", score: playerData.strengths.defending, status: getBadgeStatus(playerData.strengths.defending) },
-    { name: "Physicality", score: playerData.strengths.physical, status: getBadgeStatus(playerData.strengths.physical) },
-  ];
+  const isGoalkeeper =
+    Boolean((playerData as any)?.fifaCardStats?.isGoalkeeper) ||
+    String(playerData?.position || "").toUpperCase().includes("GK") ||
+    String(playerData?.position || "").toUpperCase().includes("GOAL");
+
+  const cardLabels = isGoalkeeper
+    ? { pac: "DIV", sho: "HAN", pas: "KIC", dri: "REF", def: "SPD", phy: "POS" }
+    : { pac: "PAC", sho: "SHO", pas: "PAS", dri: "DRI", def: "DEF", phy: "PHY" };
+
+  const attributes: Attribute[] = isGoalkeeper
+    ? [
+        { name: "Diving", score: playerData.strengths.pace, status: getBadgeStatus(playerData.strengths.pace) },
+        { name: "Handling", score: playerData.strengths.shooting, status: getBadgeStatus(playerData.strengths.shooting) },
+        { name: "Kicking", score: playerData.strengths.passing, status: getBadgeStatus(playerData.strengths.passing) },
+        { name: "Reflexes", score: playerData.strengths.dribbling, status: getBadgeStatus(playerData.strengths.dribbling) },
+        { name: "Speed", score: playerData.strengths.defending, status: getBadgeStatus(playerData.strengths.defending) },
+        { name: "Positioning", score: playerData.strengths.physical, status: getBadgeStatus(playerData.strengths.physical) },
+      ]
+    : [
+        { name: "Pace", score: playerData.strengths.pace, status: getBadgeStatus(playerData.strengths.pace) },
+        { name: "Shooting", score: playerData.strengths.shooting, status: getBadgeStatus(playerData.strengths.shooting) },
+        { name: "Passing", score: playerData.strengths.passing, status: getBadgeStatus(playerData.strengths.passing) },
+        { name: "Dribbling", score: playerData.strengths.dribbling, status: getBadgeStatus(playerData.strengths.dribbling) },
+        { name: "Defending", score: playerData.strengths.defending, status: getBadgeStatus(playerData.strengths.defending) },
+        { name: "Physicality", score: playerData.strengths.physical, status: getBadgeStatus(playerData.strengths.physical) },
+      ];
 
   return (
     <div className="w-full mt-10 min-w-0 overflow-hidden">
@@ -171,27 +189,27 @@ export const ClubPlayerProfile = () => {
                 </h3>
                 <div className="grid grid-cols-6 gap-1 w-full text-center border-t border-black/20 pt-2">
                   <div>
-                    <span className="text-[9px] font-bold block text-black/60">PAC</span>
+                    <span className="text-[9px] font-bold block text-black/60">{cardLabels.pac}</span>
                     <span className="text-xs font-black">{playerData.strengths.pace}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold block text-black/60">SHO</span>
+                    <span className="text-[9px] font-bold block text-black/60">{cardLabels.sho}</span>
                     <span className="text-xs font-black">{playerData.strengths.shooting}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold block text-black/60">PAS</span>
+                    <span className="text-[9px] font-bold block text-black/60">{cardLabels.pas}</span>
                     <span className="text-xs font-black">{playerData.strengths.passing}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold block text-black/60">DRI</span>
+                    <span className="text-[9px] font-bold block text-black/60">{cardLabels.dri}</span>
                     <span className="text-xs font-black">{playerData.strengths.dribbling}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold block text-black/60">DEF</span>
+                    <span className="text-[9px] font-bold block text-black/60">{cardLabels.def}</span>
                     <span className="text-xs font-black">{playerData.strengths.defending}</span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold block text-black/60">PHY</span>
+                    <span className="text-[9px] font-bold block text-black/60">{cardLabels.phy}</span>
                     <span className="text-xs font-black">{playerData.strengths.physical}</span>
                   </div>
                 </div>

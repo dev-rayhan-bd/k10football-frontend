@@ -391,7 +391,7 @@ export const ClubPlayerCvProvider = ({
       position: data.position || "ST",
       secondaryPositions: data.secondaryPositions || ["Winger", "CF"],
       jerseyNumber: 10,
-      selectedStyleIds: stylesFromApi(data.playerStyles),
+      selectedStyleIds: stylesFromApi([...(data.playerStyles || []), ...(data.goalkeeperStyles || [])]),
       careerHighlights:
         Array.isArray(data.accomplishments) && data.accomplishments.length > 0
           ? data.accomplishments.map((a: any) => ({

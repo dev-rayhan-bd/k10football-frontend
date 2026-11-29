@@ -19,8 +19,7 @@ import {
 } from "@/redux/features/player/playerApi";
 import { IUpdatePlayerPayload } from "@/types/player.type";
 import { toast } from "sonner";
-import { calculateAge } from "@/components/cvs/player-cv-details/bio-components/bioConstants";
-import { stylesToApi } from "@/components/cvs/player-cv-details/bio-components/bioConstants";
+import { calculateAge, stylesToApi } from "@/components/cvs/player-cv-details/bio-components/bioConstants";
 
 export const usePlayer = () => {
   const dispatch = useAppDispatch();
@@ -329,7 +328,6 @@ export const usePlayer = () => {
         case "selectedStyleIds":
         case "playerStyles":
           backendPayload = {
-            // Backend expects the PLAYER_STYLES enum labels ("Finesse Shot"), not ids.
             playerStyles: stylesToApi(value),
           };
           break;

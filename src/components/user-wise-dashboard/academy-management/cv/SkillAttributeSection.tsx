@@ -127,6 +127,17 @@ export const INITIAL_SKILL_CATEGORIES: SkillCategory[] = [
   },
 ];
 
+const GK_DEFENDING_SKILLS: SkillCategory["skills"] = [
+  { key: "reflexes", name: "Reflexes", value: 50 },
+  { key: "handling", name: "Handling", value: 50 },
+  { key: "positioning", name: "Positioning", value: 50 },
+  { key: "aerialCommand", name: "Aerial Command", value: 50 },
+  { key: "diving", name: "Diving", value: 50 },
+  { key: "kicking", name: "Kicking", value: 50 },
+  { key: "communication", name: "Communication", value: 50 },
+  { key: "anticipation", name: "Anticipation", value: 50 },
+];
+
 const SkillsAttributes = ({ editable = false }: { editable?: boolean }) => {
   const { dispatch } = usePlayer();
   const { setSkillsAvg } = usePlayerStats();
@@ -142,12 +153,22 @@ const SkillsAttributes = ({ editable = false }: { editable?: boolean }) => {
   useEffect(() => {
     const apiCategories = attributesResponse?.data?.categories;
     if (apiCategories && typeof apiCategories === "object") {
+      const isGoalkeeper =
+        String(attributesResponse?.data?.position || "")
+          .toUpperCase()
+          .includes("GK") ||
+        String(attributesResponse?.data?.position || "")
+          .toUpperCase()
+          .includes("GOAL");
+
       setCategories((prev) =>
         prev.map((cat) => {
           const catData = apiCategories[cat.categoryKey] || {};
+          const templateSkills =
+            cat.categoryKey === "defending" && isGoalkeeper ? GK_DEFENDING_SKILLS : cat.skills;
           return {
             ...cat,
-            skills: cat.skills.map((skill) => {
+            skills: templateSkills.map((skill) => {
               let val = catData[skill.key];
 
               // Handle naming compatibility

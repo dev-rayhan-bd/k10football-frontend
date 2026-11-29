@@ -635,8 +635,8 @@ export const playerSlice = createSlice({
             avgRating: data.matchSummary?.avgMatchRating ?? 0
           };
         }
-        if (Array.isArray(data.playerStyles)) {
-          activePlayer.selectedStyleIds = stylesFromApi(data.playerStyles);
+        if (Array.isArray(data.playerStyles) || Array.isArray(data.goalkeeperStyles)) {
+          activePlayer.selectedStyleIds = stylesFromApi([...(data.playerStyles || []), ...(data.goalkeeperStyles || [])]);
         }
         if (Array.isArray(data.accomplishments) && data.accomplishments.length > 0) {
           activePlayer.careerHighlights = data.accomplishments.map((a: any) => ({

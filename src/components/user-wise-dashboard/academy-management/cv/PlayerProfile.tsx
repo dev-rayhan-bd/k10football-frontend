@@ -387,19 +387,23 @@ const fileInputRef = React.useRef<HTMLInputElement>(null);
 
 const handleCardImageUpload = async (file: File) => {
   toast.loading("Removing background from FIFA card image...", { id: "academy-card-bg-removal" });
+  let bgDone = false;
   try {
     const cleanFile = await smartRemoveBackground(file, false, (percent, stage) => {
+      if (bgDone) return;
       toast.loading(`${stage} ${percent}%`, { id: "academy-card-bg-removal" });
     });
+    bgDone = true;
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(reader.result as string);
       reader.onerror = () => reject(new Error("Failed to read processed image"));
       reader.readAsDataURL(cleanFile);
     });
-    updatePlayerData("cardImage", dataUrl, cleanFile);
-    toast.success("Card image background removed & updated!", { id: "academy-card-bg-removal" });
+    toast.dismiss("academy-card-bg-removal");
+    await updatePlayerData("cardImage", dataUrl, cleanFile);
   } catch (err) {
+    bgDone = true;
     console.error("Card image background removal error:", err);
     toast.error("Background removal failed. Please try again.", { id: "academy-card-bg-removal" });
   }

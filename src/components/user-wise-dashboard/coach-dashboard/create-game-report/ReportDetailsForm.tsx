@@ -149,8 +149,6 @@ const ReportDetailsForm = ({
       ["Game Location", formData.gameLocation],
       ["Own Team", formData.ownTeam],
       ["Opponent Team", formData.opponentTeam],
-      ["Weather", formData.weather],
-      ["Temperature", formData.temperature],
     ];
     const missing = required.filter(([, v]) => !filled(v)).map(([label]) => label);
 
@@ -370,82 +368,6 @@ const ReportDetailsForm = ({
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Scores (Home / Away):</Label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="relative">
-                  <Input 
-                    type="number"
-                    className="bg-[#161616] border-white/10 text-white h-12 font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]" 
-                    value={formData.homeScore ?? 0}
-                    placeholder="Home"
-                    onChange={(e) => handleChange("homeScore", parseInt(e.target.value, 10) || 0)}
-                  />
-                  <span className="absolute right-4 top-3.5 text-gray-500 text-[10px] font-bold uppercase font-orbitron">Home</span>
-                </div>
-                <div className="relative">
-                  <Input 
-                    type="number"
-                    className="bg-[#161616] border-white/10 text-white h-12 font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]" 
-                    value={formData.awayScore ?? 0}
-                    placeholder="Away"
-                    onChange={(e) => handleChange("awayScore", parseInt(e.target.value, 10) || 0)}
-                  />
-                  <span className="absolute right-4 top-3.5 text-gray-500 text-[10px] font-bold uppercase font-orbitron">Away</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Weather / Temperature:</Label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="relative">
-                  <select
-                    className="w-full bg-[#161616] border border-white/10 text-white h-12 rounded-lg px-4 pr-10 uppercase font-bold appearance-none focus:outline-none focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
-                    value={formData.weather || ""}
-                    onChange={(e) => handleChange("weather", e.target.value)}
-                  >
-                    <option value="" disabled>
-                      Select
-                    </option>
-                    <option value="SUNNY">SUNNY</option>
-                    <option value="CLOUDY">CLOUDY</option>
-                    <option value="RAINY">RAINY</option>
-                    <option value="WINDY">WINDY</option>
-                    <option value="SNOWY">SNOWY</option>
-                  </select>
-                  <IconChevronDown className="absolute right-4 top-3.5 text-gray-500 pointer-events-none" size={18} />
-                </div>
-                <div className="relative">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    className="bg-[#161616] border-white/10 text-white h-12 pr-10 font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
-                    value={formData.temperature ?? ""}
-                    placeholder="Temp"
-                    onChange={(e) => handleChange("temperature", e.target.value)}
-                  />
-                  <span className="absolute right-4 top-3.5 text-gray-500 text-xs font-bold font-orbitron">°C</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2 md:col-span-2">
-              <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Match Result:</Label>
-              <Input
-                className="bg-[#161616] border-white/10 text-white h-12 uppercase font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
-                value={formData.matchResult || ""}
-                placeholder={
-                  formData.ownTeam && formData.opponentTeam
-                    ? `${formData.ownTeam} ${formData.homeScore ?? 0} X ${formData.awayScore ?? 0} ${formData.opponentTeam}`.toUpperCase()
-                    : "e.g. MY TEAM 2 X 1 OPPONENT"
-                }
-                onChange={(e) => handleChange("matchResult", e.target.value)}
-              />
-              <p className="text-[10px] text-gray-500">
-                Leave empty to use the teams and score above.
-              </p>
-            </div>
           </div>
         </div>
         {/* Report Completion Selection */}

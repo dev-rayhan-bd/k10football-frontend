@@ -7,7 +7,6 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { usePlayer } from "@/hooks/usePlayer";
 import { addReport, completeReportRequest, addReportRequest, updateReport } from "@/lib/constants/reports";
 import ReportDetailsForm from "./ReportDetailsForm";
-import StripePaymentModal from "./StripePaymentModal";
 import MatchStatisticsForm, {
   PitchLine,
   DEFAULT_FORM_STATS,
@@ -34,9 +33,124 @@ import {
   ICompleteSelfGameReportPayload,
   IRequestCoachGameReportPayload,
 } from "@/types/player.type";
-import { IconCircleCheck } from "@tabler/icons-react";
+import { IconCircleCheck, IconChevronDown } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
+
+/** Inline section shown on the statistics page after payment to collect scores/weather/temp. */
+const MatchInfoSection = ({
+  formData,
+  onBatchChange,
+}: {
+  formData: { homeScore?: number; awayScore?: number; weather?: string; temperature?: string | number; matchResult?: string; ownTeam?: string; opponentTeam?: string; [key: string]: unknown };
+  onBatchChange: (updates: Record<string, unknown>) => void;
+}) => {
+  // Always compute fresh from current scores — this is the live value shown in the field
+  const own = String(formData.ownTeam || "").toUpperCase();
+  const opp = String(formData.opponentTeam || "").toUpperCase();
+  const autoResult =
+    own && opp
+      ? `${own} ${formData.homeScore ?? 0} X ${formData.awayScore ?? 0} ${opp}`
+      : "";
+
+  // Show autoResult unless the user has explicitly typed a custom value.
+  // matchResult is cleared to "" when scores change (via onBatchChange) so autoResult always
+  // reflects the latest scores until the user manually edits the field.
+  const displayResult = formData.matchResult ? (formData.matchResult as string) : autoResult;
+
+  return (
+    <div className="p-6 rounded-2xl border border-[#00FF62]/30 bg-[#0D0D0D] shadow-xl animate-in fade-in duration-500">
+      <h2 className="text-base font-black text-[#00FF62] uppercase italic tracking-widest font-orbitron mb-5">
+        Match Information
+      </h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Home Score */}
+        <div className="space-y-1.5">
+          <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Home Score:</Label>
+          <div className="relative">
+            <Input
+              type="number"
+              className="bg-[#161616] border-white/10 text-white h-11 font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
+              value={formData.homeScore ?? 0}
+              onChange={(e) => {
+                const v = parseInt(e.target.value, 10) || 0;
+                onBatchChange({ homeScore: v, matchResult: "" });
+              }}
+            />
+            <span className="absolute right-3 top-3 text-gray-500 text-[10px] font-bold uppercase font-orbitron">Home</span>
+          </div>
+        </div>
+
+        {/* Away Score */}
+        <div className="space-y-1.5">
+          <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Away Score:</Label>
+          <div className="relative">
+            <Input
+              type="number"
+              className="bg-[#161616] border-white/10 text-white h-11 font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
+              value={formData.awayScore ?? 0}
+              onChange={(e) => {
+                const v = parseInt(e.target.value, 10) || 0;
+                onBatchChange({ awayScore: v, matchResult: "" });
+              }}
+            />
+            <span className="absolute right-3 top-3 text-gray-500 text-[10px] font-bold uppercase font-orbitron">Away</span>
+          </div>
+        </div>
+
+        {/* Weather */}
+        <div className="space-y-1.5">
+          <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Weather: <span className="text-destructive">*</span></Label>
+          <div className="relative">
+            <select
+              className="w-full bg-[#161616] border border-white/10 text-white h-11 rounded-lg px-3 pr-9 uppercase font-bold appearance-none focus:outline-none focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
+              value={formData.weather || ""}
+              onChange={(e) => onBatchChange({ weather: e.target.value })}
+            >
+              <option value="" disabled>Select</option>
+              <option value="SUNNY">SUNNY</option>
+              <option value="CLOUDY">CLOUDY</option>
+              <option value="RAINY">RAINY</option>
+              <option value="WINDY">WINDY</option>
+              <option value="SNOWY">SNOWY</option>
+            </select>
+            <IconChevronDown className="absolute right-3 top-3 text-gray-500 pointer-events-none" size={16} />
+          </div>
+        </div>
+
+        {/* Temperature */}
+        <div className="space-y-1.5">
+          <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Temperature: <span className="text-destructive">*</span></Label>
+          <div className="relative">
+            <Input
+              type="number"
+              inputMode="numeric"
+              className="bg-[#161616] border-white/10 text-white h-11 pr-9 font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
+              value={formData.temperature ?? ""}
+              placeholder="e.g. 18"
+              onChange={(e) => onBatchChange({ temperature: e.target.value })}
+            />
+            <span className="absolute right-3 top-3 text-gray-500 text-xs font-bold font-orbitron">°C</span>
+          </div>
+        </div>
+
+        {/* Match Result */}
+        <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
+          <Label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Match Result (optional):</Label>
+          <Input
+            className="bg-[#161616] border-white/10 text-white h-11 uppercase font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]"
+            value={displayResult}
+            placeholder="e.g. MY TEAM 2 X 1 OPPONENT"
+            onChange={(e) => onBatchChange({ matchResult: e.target.value })}
+          />
+          <p className="text-[10px] text-gray-500">Auto-generated from teams and scores. Override by typing a custom result.</p>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 /** Older drafts / records may use legacy key names — read those as a fallback. */
 const LEGACY_STAT_ALIASES: Record<string, string[]> = {
@@ -78,18 +192,15 @@ const STEP_NAME_TO_NUMBER: Record<string, number> = {
   preview: 3,
   "pdf-preview": 3,
   "3": 3,
-  payment: 4,
+  success: 4,
   "4": 4,
-  success: 5,
-  "5": 5,
 };
 
 const STEP_NUMBER_TO_NAME: Record<number, string> = {
   1: "details",
   2: "statistics",
   3: "preview",
-  4: "payment",
-  5: "success",
+  4: "success",
 };
 
 export const CreateGameReportWizard = ({
@@ -151,14 +262,19 @@ export const CreateGameReportWizard = ({
   });
 
   const stepParam = searchParams.get("step");
-  const initialStep =
+
+  const resolveStep = (urlStep: number | undefined): number => {
+    if (urlStep !== undefined) return urlStep;
+    if (viewOnly) return 3;
+    if (pathname?.includes("/coach")) return 2;
+    return 1;
+  };
+
+  const initialStep = resolveStep(
     stepParam && STEP_NAME_TO_NUMBER[stepParam.toLowerCase()]
       ? STEP_NAME_TO_NUMBER[stepParam.toLowerCase()]
-      : viewOnly
-      ? 3
-      : pathname?.includes("/coach")
-      ? 2
-      : 1;
+      : undefined
+  );
 
   const [step, setStep] = useState<number>(initialStep);
 
@@ -166,7 +282,7 @@ export const CreateGameReportWizard = ({
   useEffect(() => {
     const sParam = searchParams.get("step");
     if (sParam && STEP_NAME_TO_NUMBER[sParam.toLowerCase()]) {
-      const targetStep = STEP_NAME_TO_NUMBER[sParam.toLowerCase()];
+      const targetStep = resolveStep(STEP_NAME_TO_NUMBER[sParam.toLowerCase()]);
       if (targetStep !== step) {
         setStep(targetStep);
       }
@@ -178,7 +294,7 @@ export const CreateGameReportWizard = ({
     const sessionId = searchParams.get("session_id");
     if (sessionId && !hasShownPaymentSuccessToast.current) {
       hasShownPaymentSuccessToast.current = true;
-      toast.success("Payment successful! Please review and complete match statistics.");
+      toast.success("Payment successful! Please fill in the match information.");
     }
   }, [searchParams]);
 
@@ -244,7 +360,6 @@ export const CreateGameReportWizard = ({
   const [coachRequestMode, setCoachRequestMode] = useState<"dropdown" | "custom">("dropdown");
   const [customCoachName, setCustomCoachName] = useState("");
   const [customCoachEmail, setCustomCoachEmail] = useState("");
-  const [tempRating, setTempRating] = useState<number>(0);
 
   const handleSetMinutesPlayed = React.useCallback((val: string) => {
     setFormData((prev) => ({ ...prev, minutesPlayed: val }));
@@ -515,7 +630,10 @@ export const CreateGameReportWizard = ({
           own && opp ? `${own} ${homeScore ?? 0} X ${awayScore ?? 0} ${opp}`.toUpperCase() : ""
         ),
         weather: pick(apiReport.weather, prev.weather).toUpperCase(),
-        temperature: pick(apiReport.temperature, prev.temperature),
+        // Skip 0 from API — it means unset, not an actual 0°C measurement
+        temperature: (apiReport.temperature !== 0 && apiReport.temperature != null)
+          ? String(apiReport.temperature).trim() || prev.temperature
+          : prev.temperature,
         opponentTeam: opp,
         ownTeam: own,
         homeScore,
@@ -752,8 +870,6 @@ export const CreateGameReportWizard = ({
     if (!gLocation) missing.push("Game location");
     if (!own) missing.push("Own team");
     if (!opp) missing.push("Opponent team");
-    if (!weather) missing.push("Weather");
-    if (isNaN(temperature)) missing.push("Temperature");
 
     if (missing.length > 0) {
       toast.error(`Please fill in: ${missing.join(", ")}`);
@@ -778,7 +894,7 @@ export const CreateGameReportWizard = ({
       gameLocation: gLocation,
       matchResult,
       weather,
-      temperature,
+      temperature: isNaN(temperature) ? undefined : temperature,
       opponentTeam: opp,
       ownTeam: own,
       homeScore: hScore,
@@ -827,13 +943,27 @@ export const CreateGameReportWizard = ({
       toY: Number(Number(m.y2).toFixed(1)),
     }));
 
+    const hScore = Number(formData.homeScore ?? 0);
+    const aScore = Number(formData.awayScore ?? 0);
+    const own = (formData.ownTeam || formData.clubName || "").trim();
+    const opp = (formData.opponentTeam || "").trim();
+    const derivedResult =
+      (formData.matchResult || "").trim().toUpperCase() ||
+      (own && opp ? `${own} ${hScore} X ${aScore} ${opp}`.toUpperCase() : "");
+    const tempVal = parseFloat(String(formData.temperature ?? ""));
+
     return {
       minutesPlayed,
       stats: statsPayload,
       accurateShots,
       accurateAssists,
       coachFeedback: feedback,
-    };
+      ...(formData.weather && { weather: String(formData.weather).toUpperCase() }),
+      ...(!isNaN(tempVal) && { temperature: tempVal }),
+      ...(hScore >= 0 && { homeScore: hScore }),
+      ...(aScore >= 0 && { awayScore: aScore }),
+      ...(derivedResult && { matchResult: derivedResult }),
+    } as ICompleteSelfGameReportPayload;
   };
 
   /** Summary kept in the local reports list — derived only from entered data. */
@@ -1031,7 +1161,7 @@ export const CreateGameReportWizard = ({
     if (onContinue) {
       onContinue(finalReport);
     } else {
-      navigateToStep(5);
+      navigateToStep(4);
     }
   };
 
@@ -1076,7 +1206,7 @@ export const CreateGameReportWizard = ({
       if (onContinue) {
         onContinue(finalReport);
       } else {
-        navigateToStep(5);
+        navigateToStep(4);
       }
     } catch (err: any) {
       console.error("Failed to complete coach game report:", err);
@@ -1203,14 +1333,29 @@ export const CreateGameReportWizard = ({
 
     clearDraft();
     dispatch(addGameReportRequest(newReq));
-    navigateToStep(5);
+    navigateToStep(4);
   };
+
+  // Show match info section on step 2 for everyone:
+  // - coaches go straight to step 2 (no Stripe) so they always need it
+  // - players see it after returning from Stripe (session_id in URL)
+  const needsMatchInfo = isCoach || Boolean(searchParams.get("session_id"));
+
+  // Clear any stale matchResult that was auto-generated during step 1 so the
+  // MatchInfoSection can re-derive it from the actual post-match scores.
+  useEffect(() => {
+    if (needsMatchInfo && formData.matchResult) {
+      setFormData((prev) => ({ ...prev, matchResult: "" }));
+    }
+    // Run only once when the section first appears
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsMatchInfo]);
 
   return (
     <div className="w-full">
       {step === 1 && (
-        <ReportDetailsForm 
-          formData={formData} 
+        <ReportDetailsForm
+          formData={formData}
           setFormData={setFormData}
           characteristics={characteristics}
           setCharacteristics={setCharacteristics}
@@ -1235,48 +1380,53 @@ export const CreateGameReportWizard = ({
             if (isCoach) {
               navigateToStep(2);
             } else if (reportCompletedBy === "coach" && userRole !== "coach") {
-              // Direct request to coach API and redirect to Stripe checkout
               await handlePlayerSubmit();
             } else if (reportId || searchParams.get("session_id")) {
-              // Already paid, proceed to statistics
               navigateToStep(2);
             } else {
-              // Self report: Call POST /players/me/game-reports/self and redirect to Stripe checkout
               await handleSelfReportSubmit();
             }
-          }} 
-        />
-      )}
-      
-      {step === 2 && (
-        <MatchStatisticsForm 
-          position={urlPosition || formData.position}
-          minutesPlayed={formData.minutesPlayed}
-          setMinutesPlayed={handleSetMinutesPlayed}
-          stats={stats}
-          setStats={setStats}
-          goalMarkers={goalMarkers}
-          setGoalMarkers={setGoalMarkers}
-          pitchMarkers={pitchMarkers}
-          setPitchMarkers={setPitchMarkers}
-          coachFeedback={coachFeedback}
-          setCoachFeedback={setCoachFeedback}
-          playerImage={formData.playerImage}
-          playerName={formData.playerName}
-          onCancel={() => {
-            if (isCoach) {
-              clearDraft();
-              router.push("/dashboard/coach/game-reports");
-            } else {
-              navigateToStep(1);
-            }
           }}
-          onSubmit={() => navigateToStep(3)}
         />
       )}
 
+      {step === 2 && (
+        <div className="flex flex-col gap-8">
+          {needsMatchInfo && (
+            <MatchInfoSection
+              formData={formData}
+              onBatchChange={(updates) => setFormData({ ...formData, ...updates })}
+            />
+          )}
+          <MatchStatisticsForm
+            position={urlPosition || formData.position}
+            minutesPlayed={formData.minutesPlayed}
+            setMinutesPlayed={handleSetMinutesPlayed}
+            stats={stats}
+            setStats={setStats}
+            goalMarkers={goalMarkers}
+            setGoalMarkers={setGoalMarkers}
+            pitchMarkers={pitchMarkers}
+            setPitchMarkers={setPitchMarkers}
+            coachFeedback={coachFeedback}
+            setCoachFeedback={setCoachFeedback}
+            playerImage={formData.playerImage}
+            playerName={formData.playerName}
+            onCancel={() => {
+              if (isCoach) {
+                clearDraft();
+                router.push("/dashboard/coach/game-reports");
+              } else {
+                navigateToStep(1);
+              }
+            }}
+            onSubmit={() => navigateToStep(3)}
+          />
+        </div>
+      )}
+
       {step === 3 && (
-        <ReportPdfPreview 
+        <ReportPdfPreview
           formData={{ ...formData, position: urlPosition || formData.position }}
           characteristics={characteristics}
           stats={stats}
@@ -1289,8 +1439,6 @@ export const CreateGameReportWizard = ({
             if (isCoach) {
               await handleCoachComplete(overallRating);
             } else {
-              setTempRating(overallRating);
-              // Direct save & redirect to Stripe checkout!
               await handleSave(overallRating);
             }
           }}
@@ -1300,31 +1448,6 @@ export const CreateGameReportWizard = ({
       )}
 
       {step === 4 && (
-        isCoach ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <Button
-              onClick={() => handleCoachComplete(tempRating)}
-              disabled={isCompletingCoachReport}
-              className="bg-[#00FF62] hover:bg-[#00D150] text-black font-bold uppercase tracking-widest px-8 py-4 rounded-xl font-orbitron"
-            >
-              {isCompletingCoachReport ? "Completing Report..." : "Complete Game Report"}
-            </Button>
-          </div>
-        ) : (
-          <StripePaymentModal 
-            buttonText="Pay $6.99 & Save Report"
-            isSubmitting={isCreatingSelfReport}
-            onPay={async () => {
-              await handleSave(tempRating);
-            }}
-            onBack={() => {
-              navigateToStep(3);
-            }}
-          />
-        )
-      )}
-
-      {step === 5 && (
         <div className="space-y-8 max-w-lg mx-auto text-center py-12 animate-in zoom-in-95 duration-500">
           <div className="w-24 h-24 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center mx-auto mb-6 text-green-500">
             <IconCircleCheck size={48} stroke={1.5} />
@@ -1344,7 +1467,7 @@ export const CreateGameReportWizard = ({
               : "Your payment of **$3.99** was processed successfully. Your game report has been saved successfully and added to your profile."}
           </p>
 
-          <Button 
+          <Button
             onClick={() => {
               clearDraft();
               if (isCoach) {

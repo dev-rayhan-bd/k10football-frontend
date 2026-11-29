@@ -233,73 +233,106 @@ export const PitchMapCard = ({
           priority
         />
 
-        {/* Render markers — 3 attacking + 3 defending */}
-        {currentDisplayMarkers.map((marker) => (
-          <div
-            key={marker.id}
-            title={pitchSlotLabel(marker.phase, marker.index)}
-            className={cn(
-              "absolute z-20 group/marker flex flex-col items-center select-none",
-              canEditBio ? "cursor-move" : "cursor-default"
-            )}
-            style={{
-              left: `${marker.x}%`,
-              top: `${marker.y}%`,
-              transform: "translate(-50%, -50%)",
-            }}
-            onMouseDown={(e) => {
-              if (!canEditBio) return;
-              e.stopPropagation();
-              setActiveMarker({
-                id: marker.id,
-                type: isPositionMap ? "position" : "futsal",
-              });
-            }}
-            onTouchStart={(e) => {
-              if (!canEditBio) return;
-              e.stopPropagation();
-              setActiveMarker({
-                id: marker.id,
-                type: isPositionMap ? "position" : "futsal",
-              });
-            }}
-          >
-            <span
-              className={cn(
-                "flex rounded-full ring-2 transition-transform group-hover/marker:scale-110",
-                marker.phase === "attacking" ? "ring-destructive" : "ring-sky-500"
-              )}
-            >
-              <Image
-                src={positionIcon}
-                alt={pitchSlotLabel(marker.phase, marker.index)}
-                width={28}
-                height={28}
-                className="pointer-events-none size-6 drop-shadow-lg sm:size-7"
-                draggable={false}
-              />
+        {/* Pitch ATTACK & DEFENCE direction overlays */}
+        <div className="pointer-events-none select-none absolute inset-x-0 top-[24%] z-10 flex flex-col items-center gap-1 opacity-85">
+          <svg viewBox="0 0 40 36" className="w-8 h-7 sm:w-9 sm:h-8 text-[#FF5A5A] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]" fill="none">
+            <path d="M6 15L20 4L34 15" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M6 25L20 14L34 25" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
+            <path d="M6 35L20 24L34 35" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+          </svg>
+          <div className="border-2 border-[#FF5A5A]/60 bg-transparent px-5 py-0.5 -skew-x-12">
+            <span className="block skew-x-12 font-orbitron text-xs sm:text-sm font-black italic tracking-[0.25em] text-[#FF6B6B] drop-shadow-[0_1px_3px_rgba(0,0,0,0.7)]">
+              ATTACK
             </span>
-            <div
-              className={cn(
-                "mt-1 rounded border px-1 py-0.5 text-center text-[8px] font-bold whitespace-nowrap text-white shadow-md pointer-events-none select-none sm:px-1.5 sm:text-[9px]",
-                marker.phase === "attacking"
-                  ? "border-destructive/60 bg-destructive/85"
-                  : "border-sky-500/60 bg-sky-600/85"
-              )}
-            >
-              {marker.phase === "attacking" ? "ATT" : "DEF"} {marker.index}
-            </div>
           </div>
-        ))}
+        </div>
+
+        <div className="pointer-events-none select-none absolute inset-x-0 bottom-[24%] z-10 flex flex-col items-center gap-1 opacity-85">
+          <svg viewBox="0 0 40 36" className="w-8 h-7 sm:w-9 sm:h-8 text-[#67E8F9] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]" fill="none">
+            <path d="M6 4L20 15L34 4" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+            <path d="M6 14L20 25L34 14" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
+            <path d="M6 24L20 35L34 24" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <div className="border-2 border-[#67E8F9]/60 bg-transparent px-5 py-0.5 -skew-x-12">
+            <span className="block skew-x-12 font-orbitron text-xs sm:text-sm font-black italic tracking-[0.25em] text-[#A5F3FC] drop-shadow-[0_1px_3px_rgba(0,0,0,0.7)]">
+              DEFENCE
+            </span>
+          </div>
+        </div>
+
+        {/* Render markers — POS 1 (larger), POS 2, POS 3 */}
+        {currentDisplayMarkers.map((marker) => {
+          const isPrimary = marker.index === 1;
+          return (
+            <div
+              key={marker.id}
+              title={pitchSlotLabel(marker.index)}
+              className={cn(
+                "absolute z-20 group/marker flex flex-col items-center select-none",
+                canEditBio ? "cursor-move" : "cursor-default"
+              )}
+              style={{
+                left: `${marker.x}%`,
+                top: `${marker.y}%`,
+                transform: "translate(-50%, -50%)",
+              }}
+              onMouseDown={(e) => {
+                if (!canEditBio) return;
+                e.stopPropagation();
+                setActiveMarker({
+                  id: marker.id,
+                  type: isPositionMap ? "position" : "futsal",
+                });
+              }}
+              onTouchStart={(e) => {
+                if (!canEditBio) return;
+                e.stopPropagation();
+                setActiveMarker({
+                  id: marker.id,
+                  type: isPositionMap ? "position" : "futsal",
+                });
+              }}
+            >
+              <span
+                className={cn(
+                  "flex rounded-full ring-2 transition-transform group-hover/marker:scale-110",
+                  isPrimary ? "ring-[#E31B23] shadow-lg shadow-[#E31B23]/40" : "ring-white/80"
+                )}
+              >
+                <Image
+                  src={positionIcon}
+                  alt={pitchSlotLabel(marker.index)}
+                  width={36}
+                  height={36}
+                  className={cn(
+                    "pointer-events-none drop-shadow-lg",
+                    isPrimary ? "size-8 sm:size-9" : "size-6 sm:size-7"
+                  )}
+                  draggable={false}
+                />
+              </span>
+              <div
+                className={cn(
+                  "mt-1 rounded border text-center font-bold whitespace-nowrap text-white shadow-md pointer-events-none select-none",
+                  isPrimary
+                    ? "border-[#E31B23]/80 bg-[#E31B23]/95 px-2 py-0.5 text-[9px] sm:text-[10px]"
+                    : "border-white/30 bg-black/80 px-1.5 py-0.5 text-[8px] sm:text-[9px]"
+                )}
+              >
+                {pitchSlotLabel(marker.index)}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Legend */}
       <div className="mt-3 flex items-center justify-center gap-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-destructive" /> Attacking (3)
+          <span className="size-2.5 rounded-full bg-[#E31B23]" /> POS 1 (Primary)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-sky-500" /> Defending (3)
+          <span className="size-2 rounded-full bg-white/80" /> POS 2 &amp; POS 3
         </span>
       </div>
 

@@ -384,9 +384,9 @@ const ClubSection = ({ editable = true }: { editable?: boolean }) => {
                       <input
                         type="text"
                         placeholder="Enter club name..."
-                        className="w-full bg-black/50 border border-border rounded px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+                        className="w-full bg-black/50 border border-border rounded px-3 py-2 text-sm uppercase text-foreground focus:outline-none focus:border-primary transition-colors"
                         value={editingClubName}
-                        onChange={(e) => setEditingClubName(e.target.value)}
+                        onChange={(e) => setEditingClubName(e.target.value.toUpperCase())}
                       />
                     </div>
 
@@ -511,7 +511,7 @@ const ClubSection = ({ editable = true }: { editable?: boolean }) => {
                         typeof club.logo === "string" &&
                           (club.logo.startsWith("http") || club.logo.startsWith("data:") || club.logo.startsWith("blob:"))
                       )}
-                      className="object-contain p-2"
+                      className="size-full object-contain p-2.5 sm:p-3"
                     />
                     {editable && (
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/logo:opacity-100 flex items-center justify-center transition-opacity">
@@ -673,15 +673,16 @@ const ClubSection = ({ editable = true }: { editable?: boolean }) => {
                     type="text"
                     placeholder="Enter club name..."
                     className={cn(
-                      "w-full bg-black/50 border rounded px-3 py-2 text-sm text-foreground focus:outline-none transition-colors",
+                      "w-full bg-black/50 border rounded px-3 py-2 text-sm uppercase text-foreground focus:outline-none transition-colors",
                       nameError
                         ? "border-destructive focus:border-destructive"
                         : "border-border focus:border-primary"
                     )}
                     value={newClubName}
                     onChange={(e) => {
-                      setNewClubName(e.target.value);
-                      if (nameError && e.target.value.trim()) {
+                      const upper = e.target.value.toUpperCase();
+                      setNewClubName(upper);
+                      if (nameError && upper.trim()) {
                         setNameError(false);
                       }
                     }}
