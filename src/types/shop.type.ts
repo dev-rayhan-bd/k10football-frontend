@@ -210,6 +210,8 @@ export interface IAcademyOrderUser {
   name?: string;
   email?: string;
   avatar?: string;
+  profileImage?: string;
+  image?: string;
 }
 
 export interface IAcademyOrderItem {

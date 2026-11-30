@@ -1,7 +1,7 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import {
   IconAlertCircle,
   IconChevronDown,
@@ -11,9 +11,17 @@ import {
   IconPackage,
   IconTruck,
   IconCircleCheck,
+  IconPhoto,
 } from "@tabler/icons-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { resolveChatMediaUrl as resolveMediaUrl } from "@/components/chat/ChatAvatar";
 import { useGetAcademyOrdersQuery, useUpdateOrderStatusMutation } from "@/redux/features/shop/shopApi";
-import type { IAcademyOrder, IAcademyOrderItem } from "@/types/shop.type";
+import type { IAcademyOrder, IAcademyOrderItem, IAcademyOrderUser } from "@/types/shop.type";
 
 const PAGE_LIMIT = 20;
 
@@ -22,6 +30,9 @@ type OrderStatusFilter = "" | "PROCESSING" | "SHIPPED" | "DELIVERED";
 
 const ORDER_STATUSES = ["PROCESSING", "SHIPPED", "DELIVERED"] as const;
 type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** Native options inherit the light-on-dark page colors and render white on white. */
+const OPTION_CLASS = "bg-[#111111] text-white";
 
 const paymentBadge = (status?: string) => {
   if (status === "PAID") return <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-400">Paid</span>;
@@ -43,22 +54,24 @@ const orderStatusColor = (status?: string) => {
 
 const getProductName = (item: IAcademyOrderItem) => {
   if (item.productId && typeof item.productId === "object") {
-    return item.productId.productName || "Product";
+    return item.productId.productName || item.productId.name || item.productId.title || "Product";
   }
   return "Product";
 };
 
-const getProductImage = (item: IAcademyOrderItem) => {
+const getProductImage = (item: IAcademyOrderItem): string | null => {
   if (item.productId && typeof item.productId === "object") {
-    return item.productId.images?.[0] || null;
+    return item.productId.productImage || item.productId.images?.[0] || item.productId.image || null;
   }
   return null;
 };
 
-const getUserInfo = (order: IAcademyOrder) => {
+const getUserInfo = (order: IAcademyOrder): IAcademyOrderUser => {
   if (order.userId && typeof order.userId === "object") return order.userId;
   return {};
 };
+
+const getUserAvatar = (user: IAcademyOrderUser) => user.profileImage || user.avatar || user.image || null;
 
 const formatDate = (dateStr?: string) => {
   if (!dateStr) return "—";
@@ -74,14 +87,50 @@ const formatAmount = (amount?: number) => {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
 };
 
+/**
+ * Thumbnail that resolves relative upload paths against the API host and falls
+ * back to an initial or icon instead of showing a broken image.
+ */
+const OrderThumb = ({
+  src,
+  alt,
+  fallback,
+  circle = false,
+}: {
+  src?: string | null;
+  alt: string;
+  fallback: React.ReactNode;
+  circle?: boolean;
+}) => {
+  const resolved = resolveMediaUrl(src);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const shape = circle ? "rounded-full" : "rounded-lg";
+
+  if (!resolved || failedSrc === resolved) {
+    return (
+      <div className={`size-7 ${shape} bg-white/10 border border-white/10 shrink-0 flex items-center justify-center text-[10px] font-black text-white/50`}>
+        {fallback}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={resolved}
+      alt={alt}
+      onError={() => setFailedSrc(resolved)}
+      className={`size-7 ${shape} object-cover shrink-0 border border-white/10`}
+    />
+  );
+};
+
 const StatusDropdown = ({ order }: { order: IAcademyOrder }) => {
   const [updateOrderStatus, { isLoading }] = useUpdateOrderStatusMutation();
   const current = order.orderStatus as OrderStatus | undefined;
   const isPaid = order.paymentStatus === "PAID";
 
-  const handleChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newStatus = e.target.value as OrderStatus;
-    if (newStatus === current) return;
+  const handleSelect = async (newStatus: OrderStatus) => {
+    if (newStatus === current || isLoading) return;
     try {
       await updateOrderStatus({ orderId: order._id, orderStatus: newStatus }).unwrap();
     } catch {
@@ -89,32 +138,50 @@ const StatusDropdown = ({ order }: { order: IAcademyOrder }) => {
     }
   };
 
-  return (
-    <div className="relative inline-flex items-center gap-1.5">
-      {isLoading && <IconLoader2 size={12} className="animate-spin text-white/60 absolute -left-4" />}
-      <div className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${orderStatusColor(current)}`}>
-        {orderStatusIcon(current)}
-        <span>{current || "—"}</span>
-      </div>
-      {isPaid ? (
-        <div className="relative">
-          <select
-            value={current || ""}
-            onChange={handleChange}
-            disabled={isLoading}
-            className="absolute inset-0 opacity-0 cursor-pointer w-full"
-            aria-label="Update order status"
-          >
-            {ORDER_STATUSES.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-          <IconChevronDown size={12} className="text-white/40 cursor-pointer" />
-        </div>
-      ) : (
-        <span className="text-[9px] text-white/25 font-bold">(awaiting payment)</span>
-      )}
+  const badge = (
+    <div className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${orderStatusColor(current)}`}>
+      {orderStatusIcon(current)}
+      <span>{current || "—"}</span>
     </div>
+  );
+
+  if (!isPaid) {
+    return (
+      <div className="inline-flex items-center gap-1.5">
+        {badge}
+        <span className="text-[9px] text-white/25 font-bold">(awaiting payment)</span>
+      </div>
+    );
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={isLoading}
+        aria-label="Update order status"
+        className="inline-flex items-center gap-1.5 cursor-pointer focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {badge}
+        {isLoading ? (
+          <IconLoader2 size={12} className="animate-spin text-white/60" />
+        ) : (
+          <IconChevronDown size={12} className="text-white/40" />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-[170px] bg-[#111111] border-white/15 text-white">
+        {ORDER_STATUSES.map((s) => (
+          <DropdownMenuItem
+            key={s}
+            onSelect={() => handleSelect(s)}
+            className="gap-2 text-[11px] font-black uppercase tracking-wider text-white/80 cursor-pointer focus:bg-white/10 focus:text-white"
+          >
+            {orderStatusIcon(s)}
+            <span>{s}</span>
+            {s === current && <IconCircleCheck size={13} className="ml-auto text-emerald-400" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
@@ -152,10 +219,10 @@ const OrdersTab = () => {
             onChange={(e) => { setPaymentFilter(e.target.value as PaymentFilter); setPage(1); }}
             className="appearance-none bg-[#111111] border border-white/15 rounded-xl py-2 pl-3.5 pr-8 text-xs font-bold text-white/80 hover:text-white focus:outline-none focus:border-white/30 transition-all cursor-pointer"
           >
-            <option value="">All Payments</option>
-            <option value="PAID">Paid</option>
-            <option value="PENDING">Pending</option>
-            <option value="FAILED">Failed</option>
+            <option className={OPTION_CLASS} value="">All Payments</option>
+            <option className={OPTION_CLASS} value="PAID">Paid</option>
+            <option className={OPTION_CLASS} value="PENDING">Pending</option>
+            <option className={OPTION_CLASS} value="FAILED">Failed</option>
           </select>
           <IconChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
         </div>
@@ -166,10 +233,10 @@ const OrdersTab = () => {
             onChange={(e) => { setOrderStatusFilter(e.target.value as OrderStatusFilter); setPage(1); }}
             className="appearance-none bg-[#111111] border border-white/15 rounded-xl py-2 pl-3.5 pr-8 text-xs font-bold text-white/80 hover:text-white focus:outline-none focus:border-white/30 transition-all cursor-pointer"
           >
-            <option value="">All Statuses</option>
-            <option value="PROCESSING">Processing</option>
-            <option value="SHIPPED">Shipped</option>
-            <option value="DELIVERED">Delivered</option>
+            <option className={OPTION_CLASS} value="">All Statuses</option>
+            <option className={OPTION_CLASS} value="PROCESSING">Processing</option>
+            <option className={OPTION_CLASS} value="SHIPPED">Shipped</option>
+            <option className={OPTION_CLASS} value="DELIVERED">Delivered</option>
           </select>
           <IconChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
         </div>
@@ -240,19 +307,12 @@ const OrdersTab = () => {
                     {/* Customer */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2 min-w-[120px]">
-                        {user.avatar ? (
-                          <Image
-                            src={user.avatar}
-                            alt={user.name || "Customer"}
-                            width={28}
-                            height={28}
-                            className="rounded-full object-cover size-7 shrink-0 border border-white/10"
-                          />
-                        ) : (
-                          <div className="size-7 rounded-full bg-white/10 border border-white/10 shrink-0 flex items-center justify-center text-[10px] font-black text-white/50">
-                            {(user.name || "?")[0].toUpperCase()}
-                          </div>
-                        )}
+                        <OrderThumb
+                          circle
+                          src={getUserAvatar(user)}
+                          alt={user.name || "Customer"}
+                          fallback={(user.name || "?").trim().charAt(0).toUpperCase()}
+                        />
                         <div className="min-w-0">
                           <p className="font-bold text-white truncate max-w-[120px]">{user.name || "Unknown"}</p>
                           {user.email && <p className="text-[10px] text-white/40 truncate max-w-[120px]">{user.email}</p>}
@@ -263,15 +323,11 @@ const OrdersTab = () => {
                     {/* Items */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        {firstProductImg && (
-                          <Image
-                            src={firstProductImg}
-                            alt={firstProductName}
-                            width={28}
-                            height={28}
-                            className="rounded-lg object-cover size-7 shrink-0 border border-white/10"
-                          />
-                        )}
+                        <OrderThumb
+                          src={firstProductImg}
+                          alt={firstProductName}
+                          fallback={<IconPhoto size={13} className="text-white/40" />}
+                        />
                         <div className="min-w-0">
                           <p className="font-bold text-white truncate max-w-[130px]">{firstProductName}</p>
                           {itemCount > 1 && (
