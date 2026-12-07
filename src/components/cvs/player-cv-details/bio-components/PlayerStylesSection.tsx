@@ -16,7 +16,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { PencilIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ALL_STYLES, GK_STYLES, GK_STYLE_SVGS, STYLE_ICONS, isGkPosition, stylesFromApi } from "./bioConstants";
+import { ALL_STYLES, GK_STYLES, STYLE_ICONS, isGkPosition, stylesFromApi } from "./bioConstants";
+
+const styleIconSrc = (id: string): string => {
+  const icon = STYLE_ICONS[id];
+  return typeof icon === "string" ? icon : icon?.src || "";
+};
 
 const MAX_STYLES = 4;
 
@@ -112,6 +117,7 @@ export const PlayerStylesSection = ({
                   {ACTIVE_STYLES.map((style) => {
                     const checked = draft.includes(style.id);
                     const disabled = !checked && draft.length >= MAX_STYLES;
+                    const iconSrc = styleIconSrc(style.id);
                     return (
                       <div key={style.id} className="flex items-center gap-2">
                         <Checkbox
@@ -124,10 +130,13 @@ export const PlayerStylesSection = ({
                         <Label
                           htmlFor={`style-${style.id}`}
                           className={cn(
-                            "text-xs sm:text-sm font-medium leading-none cursor-pointer",
+                            "flex items-center gap-2 text-xs sm:text-sm font-medium leading-none cursor-pointer",
                             disabled && "cursor-not-allowed opacity-50"
                           )}
                         >
+                          {iconSrc && (
+                            <Image src={iconSrc} alt="" width={64} height={64} className="size-8 object-contain shrink-0" />
+                          )}
                           {style.label}
                         </Label>
                       </div>
@@ -149,10 +158,7 @@ export const PlayerStylesSection = ({
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-2 gap-4 w-full min-w-0">
           {orderedSelectedStyles.map((style: any) => {
             if (!style || !style.id) return null;
-            const badge = STYLE_ICONS[style.id];
-            const badgeSrc =
-              typeof badge === "string" ? badge : badge?.src || "";
-            const gkSvg = GK_STYLE_SVGS[style.id];
+            const badgeSrc = styleIconSrc(style.id);
             return (
               <div
                 key={style.id}
@@ -171,11 +177,6 @@ export const PlayerStylesSection = ({
                         target.srcset = "";
                         target.src = "/placeholder_img.jpg";
                       }}
-                    />
-                  ) : gkSvg ? (
-                    <div
-                      className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-lg"
-                      dangerouslySetInnerHTML={{ __html: gkSvg }}
                     />
                   ) : (
                     <div className="w-16 h-16 sm:w-20 sm:h-20 bg-[#1a2a6c] border-2 border-[#2a3a8c] rotate-45 flex items-center justify-center">

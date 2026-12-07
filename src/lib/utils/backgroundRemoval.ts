@@ -305,36 +305,43 @@ function cleanSubjectMask(canvas: HTMLCanvasElement) {
   }
 
   // 2. Connected components (4-neighbour) of visible pixels.
+  // Typed-array stack, no per-pixel allocations: inputs can be up to 2048px.
   const label = new Int32Array(n).fill(-1);
   const sizes: number[] = [];
-  const stack: number[] = [];
+  const stack = new Int32Array(n);
   for (let start = 0; start < n; start++) {
     if (label[start] !== -1 || d[start * 4 + 3] === 0) continue;
     const id = sizes.length;
     let size = 0;
+    let top = 0;
     label[start] = id;
-    stack.push(start);
-    while (stack.length) {
-      const p = stack.pop()!;
+    stack[top++] = start;
+    while (top > 0) {
+      const p = stack[--top];
       size++;
       const x = p % w;
-      const neighbours = [
-        x > 0 ? p - 1 : -1,
-        x < w - 1 ? p + 1 : -1,
-        p - w >= 0 ? p - w : -1,
-        p + w < n ? p + w : -1,
-      ];
-      for (const q of neighbours) {
-        if (q >= 0 && label[q] === -1 && d[q * 4 + 3] > 0) {
-          label[q] = id;
-          stack.push(q);
-        }
+      if (x > 0 && label[p - 1] === -1 && d[(p - 1) * 4 + 3] > 0) {
+        label[p - 1] = id;
+        stack[top++] = p - 1;
+      }
+      if (x < w - 1 && label[p + 1] === -1 && d[(p + 1) * 4 + 3] > 0) {
+        label[p + 1] = id;
+        stack[top++] = p + 1;
+      }
+      if (p - w >= 0 && label[p - w] === -1 && d[(p - w) * 4 + 3] > 0) {
+        label[p - w] = id;
+        stack[top++] = p - w;
+      }
+      if (p + w < n && label[p + w] === -1 && d[(p + w) * 4 + 3] > 0) {
+        label[p + w] = id;
+        stack[top++] = p + w;
       }
     }
     sizes.push(size);
   }
   if (sizes.length > 1) {
-    const largest = Math.max(...sizes);
+    // reduce, not Math.max(...sizes): a noisy mask can have too many regions to spread.
+    const largest = sizes.reduce((a, b) => (b > a ? b : a), 0);
     const minKeep = largest * 0.08; // keep e.g. a separate ball, drop specks
     for (let p = 0; p < n; p++) {
       const id = label[p];
@@ -382,6 +389,196 @@ async function blobToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
 const canvasToPngBlob = (canvas: HTMLCanvasElement) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 
+const MODULE_URLS = [
+  "https://esm.sh/@imgly/background-removal@1.7.0",
+  "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm",
+];
+
+const PUBLIC_PATH = "https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/";
+const MODEL_CACHE_NAME = "k10-bg-removal-1.7.0";
+
+const SEGMENTATION_CONFIG = {
+  // fp16 gives noticeably cleaner edges than the 8-bit model on busy
+  // backgrounds (stadium crowds, grass); downloaded once and cached.
+  model: "isnet_fp16",
+  // CPU on purpose: on WebGPU the fp16 model was tested to return wrong masks
+  // without any error (and to lose the device), so speed would cost correctness.
+  device: "cpu",
+  publicPath: PUBLIC_PATH,
+  output: { format: "image/png", quality: 1 },
+};
+
+/**
+ * Longest side fed to the model. ISNet segments at 1024px internally and the
+ * library scales the mask back up, so a larger input keeps the cutout sharp.
+ */
+const MAX_INPUT_DIM = 2048;
+
+/**
+ * A job that reports no progress for this long is treated as hung: its worker
+ * is killed and the caller gets an error, so the UI never stays "loading".
+ * Inference itself sends no progress, so this must cover a slow CPU run.
+ */
+const STALL_TIMEOUT_MS = 120_000;
+
+/**
+ * Runs model jobs one at a time: one ONNX session cannot run twice at once
+ * ("Session already started" on WebGPU), and parallel sessions can hang.
+ */
+let jobQueue: Promise<unknown> = Promise.resolve();
+function runExclusive<T>(task: () => Promise<T>): Promise<T> {
+  const run = jobQueue.then(task, task);
+  jobQueue = run.catch(() => undefined);
+  return run;
+}
+
+/** Raised when the worker itself cannot run, so the main thread takes over. */
+class WorkerUnavailableError extends Error {}
+
+/**
+ * Runs in a module Web Worker, so the heavy ONNX inference does not freeze the
+ * page (on the main thread it blocks rendering, and progress looks stuck).
+ */
+const WORKER_SOURCE = `
+const MODULE_URLS = ${JSON.stringify(MODULE_URLS)};
+const PUBLIC_PATH = ${JSON.stringify(PUBLIC_PATH)};
+
+// The library keeps no cache of its own and the CDN sends no Cache-Control, so
+// the 88 MB model was re-downloaded whenever the HTTP cache was skipped
+// (DevTools "Disable cache") or evicted. Keep its files in Cache Storage.
+const networkFetch = self.fetch.bind(self);
+self.fetch = async (input, init) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (!url.startsWith(PUBLIC_PATH) || typeof caches === "undefined") return networkFetch(input, init);
+  try {
+    const cache = await caches.open(${JSON.stringify(MODEL_CACHE_NAME)});
+    const hit = await cache.match(url);
+    if (hit) return hit;
+    const response = await networkFetch(input, init);
+    if (response.ok) await cache.put(url, response.clone()).catch(() => {});
+    return response;
+  } catch {
+    return networkFetch(input, init);
+  }
+};
+
+let loading = null;
+const loadRemoveBackground = () => {
+  if (!loading) {
+    loading = (async () => {
+      let lastError = null;
+      for (const url of MODULE_URLS) {
+        try {
+          const mod = await import(url);
+          const fn = mod.removeBackground || mod.default;
+          if (typeof fn === "function") return fn;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("Could not load the background removal module");
+    })();
+    loading.catch(() => { loading = null; });
+  }
+  return loading;
+};
+self.onmessage = async (event) => {
+  const { id, image, config } = event.data;
+  let stage = "load";
+  try {
+    const removeBackground = await loadRemoveBackground();
+    stage = "run";
+    const progress = (key, current, total) => self.postMessage({ id, type: "progress", key, current, total });
+    const blob = await removeBackground(image, { ...config, progress });
+    self.postMessage({ id, type: "done", blob });
+  } catch (err) {
+    self.postMessage({ id, type: "error", stage, message: (err && err.message) || String(err) });
+  }
+};
+`;
+
+let worker: Worker | null = null;
+let workerUrl: string | null = null;
+let workerUnavailable = false;
+let nextJobId = 0;
+
+function getWorker(): Worker | null {
+  if (worker) return worker;
+  if (workerUnavailable || typeof Worker === "undefined") return null;
+  try {
+    workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
+    worker = new Worker(workerUrl, { type: "module" });
+    return worker;
+  } catch (err) {
+    console.warn("[BG Removal] Web Worker unavailable, using the main thread:", err);
+    workerUnavailable = true;
+    terminateWorker();
+    return null;
+  }
+}
+
+/** Kills the worker (and any hung job in it); the next job starts a fresh one. */
+function terminateWorker() {
+  worker?.terminate();
+  worker = null;
+  if (workerUrl) URL.revokeObjectURL(workerUrl);
+  workerUrl = null;
+}
+
+type ProgressReporter = (key: string, current: number, total: number) => void;
+
+function runInWorker(image: Blob, report: ProgressReporter): Promise<Blob> {
+  const w = getWorker();
+  if (!w) return Promise.reject(new WorkerUnavailableError("No worker"));
+  const id = ++nextJobId;
+
+  return new Promise<Blob>((resolve, reject) => {
+    let stallTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const finish = (err: Error | null, blob?: Blob) => {
+      clearTimeout(stallTimer);
+      w.removeEventListener("message", onMessage);
+      w.removeEventListener("error", onError);
+      if (err) {
+        terminateWorker();
+        reject(err);
+      } else {
+        resolve(blob!);
+      }
+    };
+    const armStallTimer = () => {
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(
+        () => finish(new Error("Background removal stopped responding. Please try again.")),
+        STALL_TIMEOUT_MS
+      );
+    };
+    const onMessage = (event: MessageEvent) => {
+      const msg = event.data;
+      if (!msg || msg.id !== id) return;
+      armStallTimer();
+      if (msg.type === "progress") {
+        report(msg.key, msg.current, msg.total);
+      } else if (msg.type === "done") {
+        finish(null, msg.blob);
+      } else if (msg.type === "error") {
+        // A module that will not load inside the worker may still load on the page.
+        finish(msg.stage === "load" ? new WorkerUnavailableError(msg.message) : new Error(msg.message));
+      }
+    };
+    // Fires when the worker script itself cannot start (e.g. blocked by CSP).
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault();
+      finish(new WorkerUnavailableError(event.message || "Worker failed to start"));
+    };
+
+    w.addEventListener("message", onMessage);
+    w.addEventListener("error", onError);
+    armStallTimer();
+    w.postMessage({ id, image, config: SEGMENTATION_CONFIG });
+  });
+}
+
 /**
  * Loads @imgly/background-removal natively in the browser via ESM CDN.
  * Intentionally avoids bundler-transformed imports because Next.js 16 Turbopack
@@ -391,13 +588,8 @@ async function loadRemoveBackgroundFn(): Promise<any> {
   if (cachedRemoveBackgroundFn) return cachedRemoveBackgroundFn;
 
   const importRuntime = new Function("url", "return import(url)");
-  const cdnUrls = [
-    "https://esm.sh/@imgly/background-removal@1.7.0",
-    "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm",
-  ];
-
   let lastError: unknown = null;
-  for (const url of cdnUrls) {
+  for (const url of MODULE_URLS) {
     try {
       const mod = await importRuntime(url);
       const fn = mod?.removeBackground || mod?.default;
@@ -414,6 +606,46 @@ async function loadRemoveBackgroundFn(): Promise<any> {
   throw lastError || new Error("Could not load AI background removal module.");
 }
 
+/** Fallback when no worker can run. It cannot be killed, but a hang still rejects. */
+function runOnMainThread(image: Blob, report: ProgressReporter): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    let stallTimer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
+    const settle = (err: Error | null, blob?: Blob) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(stallTimer);
+      if (err) reject(err);
+      else resolve(blob!);
+    };
+    const armStallTimer = () => {
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(
+        () => settle(new Error("Background removal stopped responding. Please try again.")),
+        STALL_TIMEOUT_MS
+      );
+    };
+
+    armStallTimer();
+    loadRemoveBackgroundFn()
+      .then((removeBackground) => {
+        armStallTimer();
+        return removeBackground(image, {
+          ...SEGMENTATION_CONFIG,
+          progress: (key: string, current: number, total: number) => {
+            if (settled) return;
+            armStallTimer();
+            report(key, current, total);
+          },
+        });
+      })
+      .then(
+        (blob: Blob) => settle(null, blob),
+        (err: unknown) => settle(err instanceof Error ? err : new Error(String(err)))
+      );
+  });
+}
+
 /**
  * AI Background Removal using @imgly/background-removal (ISNet ONNX model).
  * Produces a clean transparent PNG cutout on any background.
@@ -425,28 +657,27 @@ export async function removeBackgroundWithAI(
   if (typeof window === "undefined") return file;
 
   onProgress?.(5, "Initializing AI model...");
-  const removeBackground = await loadRemoveBackgroundFn();
-  const inputBlob = await resizeImageForSegmentation(file, 1024);
+  const inputBlob = await resizeImageForSegmentation(file, MAX_INPUT_DIM);
 
-  const blob: Blob = await removeBackground(inputBlob, {
-    // fp16 gives noticeably cleaner edges than the 8-bit model on busy
-    // backgrounds (stadium crowds, grass); downloaded once and cached.
-    model: "isnet_fp16",
-    device: "cpu",
-    publicPath: "https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/",
-    output: {
-      format: "image/png",
-      quality: 0.9,
-    },
-    progress: (key: string, current: number, total: number) => {
-      if (!onProgress || !total) return;
-      const ratio = Math.min(1, Math.max(0, current / total));
-      if (key.startsWith("fetch:")) {
-        onProgress(Math.round(5 + ratio * 70), "Downloading AI model...");
-      } else if (key.startsWith("compute:")) {
-        onProgress(Math.round(75 + ratio * 23), "Removing background...");
-      }
-    },
+  const report: ProgressReporter = (key, current, total) => {
+    if (!onProgress || !total) return;
+    const ratio = Math.min(1, Math.max(0, current / total));
+    if (key.startsWith("fetch:")) {
+      onProgress(Math.round(5 + ratio * 70), "Downloading AI model...");
+    } else if (key.startsWith("compute:")) {
+      onProgress(Math.round(75 + ratio * 23), "Removing background...");
+    }
+  };
+
+  const blob = await runExclusive(async () => {
+    try {
+      return await runInWorker(inputBlob, report);
+    } catch (err) {
+      if (!(err instanceof WorkerUnavailableError)) throw err;
+      console.warn("[BG Removal] Worker could not run, using the main thread:", err.message);
+      workerUnavailable = true;
+      return await runOnMainThread(inputBlob, report);
+    }
   });
 
   if (!blob || blob.size === 0) {
@@ -457,6 +688,7 @@ export async function removeBackgroundWithAI(
   const cleanName = file.name.replace(/\.[^/.]+$/, "") + ".png";
   return new File([blob], cleanName, { type: "image/png" });
 }
+
 
 /**
  * Smart background removal:
@@ -472,12 +704,8 @@ export async function smartRemoveBackground(
   if (typeof window === "undefined") return file;
 
   try {
-    const aiPromise = removeBackgroundWithAI(file, onProgress);
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("Background removal timed out")), 120000)
-    );
-
-    const aiFile = await Promise.race([aiPromise, timeoutPromise]);
+    // Hangs are caught by the stall watchdog in removeBackgroundWithAI.
+    const aiFile = await removeBackgroundWithAI(file, onProgress);
     if (isLogo) {
       return await trimTransparentFile(aiFile);
     }

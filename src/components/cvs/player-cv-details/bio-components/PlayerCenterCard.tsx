@@ -67,8 +67,8 @@ export const PlayerCenterCard = ({
             value={playerData.fullName}
             onUpdate={(val) => handleUpdate("fullName", val)}
             canEdit={canEditBio}
-            className="text-xl sm:text-2xl font-bold font-heading min-w-0 justify-center"
-            inputClassName="text-center w-full min-w-0"
+            className="text-xl sm:text-2xl font-bold font-heading min-w-0 justify-center uppercase"
+            inputClassName="text-center w-full min-w-0 normal-case"
           />
           <span className="text-green-500 shrink-0">[{playerData.age}]</span>
         </h1>

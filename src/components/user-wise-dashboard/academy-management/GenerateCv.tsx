@@ -28,6 +28,7 @@ import { updatePlayerField } from "@/redux/features/player/playerSlice";
 import { useGetMyGameReportsQuery } from "@/redux/features/player/playerApi";
 import CvValidationAction from "@/components/cv-validation/CvValidationAction";
 import CvCoachReassignmentBanner from "@/components/cv-validation/CvCoachReassignmentBanner";
+import { resolveChatMediaUrl } from "@/components/chat/ChatAvatar";
 
 const GenerateCv = () => {
   const dispatch = useAppDispatch();
@@ -38,8 +39,16 @@ const GenerateCv = () => {
   const coverFileInputRef = useRef<HTMLInputElement>(null);
 
   // The player's own photo only — no stock image when there isn't one.
-  const playerImageSrc: string =
-    typeof playerData.playerImage === "string" ? playerData.playerImage : playerData.playerImage?.src || "";
+  // Backend may send a relative upload path, which lives on the API host, not on Next.
+  const playerImageSrc: string = resolveChatMediaUrl(
+    typeof playerData.playerImage === "string" ? playerData.playerImage : playerData.playerImage?.src || ""
+  );
+  // Banner shows the first name on one line and the rest of the name below it.
+  const [firstName = "", ...otherNames] = (playerData.fullName || "").trim().split(/\s+/);
+  const lastName = otherNames.join(" ");
+
+  // A photo that fails to load is hidden instead of showing its alt text.
+  const [failedPlayerImageSrc, setFailedPlayerImageSrc] = useState<string | null>(null);
 
   const coverImgSrc =
     playerData.coverImage ||
@@ -223,17 +232,19 @@ const GenerateCv = () => {
               />
             </div>
 
-            {/* Player photo — fits inside the hero (pt keeps the head clear of the top edge) */}
-            <div className="absolute right-0 bottom-0 h-full w-[80%] md:w-[55%] flex items-end justify-end pt-6 md:pt-10 pointer-events-none opacity-50 md:opacity-100 z-0">
+            {/* Player photo — inset from the right edge and kept below the Change Cover button */}
+            <div className="absolute right-[4%] md:right-[8%] bottom-0 h-[78%] md:h-[80%] w-[70%] md:w-[38%] flex items-end justify-center pointer-events-none opacity-50 md:opacity-100 z-0">
               {isLoading ? (
                 <div className="w-48 h-72 md:w-64 md:h-96 bg-white/5 rounded-2xl animate-pulse" />
-              ) : playerImageSrc ? (
+              ) : playerImageSrc && failedPlayerImageSrc !== playerImageSrc ? (
                 <Image
                   src={playerImageSrc}
                   alt={playerData.fullName || "Player"}
                   className="h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_40px_80px_rgba(0,0,0,0.9)]"
                   height={800}
                   width={600}
+                  unoptimized
+                  onError={() => setFailedPlayerImageSrc(playerImageSrc)}
                 />
               ) : null}
             </div>
@@ -245,7 +256,10 @@ const GenerateCv = () => {
                 <div className="space-y-3 sm:space-y-4 w-full min-w-0">
                   <div className="bg-[#E31B23] border border-[#E31B23]/20 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-black text-white uppercase w-fit tracking-[0.2em] shadow-[0_0_20px_rgba(227,27,35,0.3)]">{playerData.transferStatus || "Active Player"}</div>
                   <div className="space-y-2 w-full min-w-0">
-                    <h1 className="text-2xl sm:text-3xl md:text-6xl font-black text-white font-orbitron uppercase tracking-tighter leading-none wrap-break-word">{playerData.fullName}</h1>
+                    <h1 className="text-2xl sm:text-3xl md:text-6xl font-black text-white font-orbitron uppercase tracking-tighter leading-none wrap-break-word">
+                      <span className="block">{firstName}</span>
+                      {lastName && <span className="block">{lastName}</span>}
+                    </h1>
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:gap-6 text-[8px] sm:text-[9px] md:text-[11px] font-black uppercase tracking-[0.2em] pt-1 w-full">
                       <span className="text-[#E31B23] truncate">{getFullWithShortForm(playerData.position)}</span>
                       <span className="text-white/20 hidden sm:inline">/</span>

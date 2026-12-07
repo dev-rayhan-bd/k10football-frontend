@@ -132,13 +132,13 @@ const PlayerBioSection = () => {
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-linear-to-r from-black via-black/80 md:via-transparent to-transparent z-10" />
 
-        {/* Player Image absolute overlay - Full height aligned to the bottom right */}
+        {/* Player Image — inset from the right edge and kept below the Change Cover button */}
         {playerImageSrc && (
-          <div className="absolute right-0 bottom-0 h-full w-[60%] sm:w-[50%] md:w-[55%] flex items-end justify-end pointer-events-none opacity-25 sm:opacity-40 md:opacity-100 z-10">
+          <div className="absolute right-[4%] md:right-[6%] bottom-0 h-[72%] md:h-[78%] w-[55%] sm:w-[45%] md:w-[42%] flex items-end justify-center pointer-events-none opacity-25 sm:opacity-40 md:opacity-100 z-10">
             <Image
               src={playerImageSrc}
               alt={playerData.fullName}
-              className="h-[85%] md:h-full object-contain drop-shadow-[0_40px_80px_rgba(0,0,0,0.9)]"
+              className="h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_40px_80px_rgba(0,0,0,0.9)]"
               width={500}
               height={500}
             />

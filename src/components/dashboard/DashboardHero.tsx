@@ -112,12 +112,14 @@ const DashboardHero = ({
 
       {/* Standing Character / Skeleton */}
       {isLoading ? (
-        <div className="absolute right-6 lg:right-16 bottom-0 h-[75%] sm:h-[80%] lg:h-[88%] w-48 sm:w-64 rounded-2xl bg-white/5 animate-pulse z-10 hidden sm:block" />
+        <div className="absolute right-8 lg:right-12 bottom-0 h-[72%] lg:h-[78%] w-48 sm:w-64 rounded-2xl bg-white/5 animate-pulse z-10 hidden sm:block" />
       ) : characterImgSrc ? (
         <Image
           src={characterImgSrc}
           alt="Character"
-          className="absolute right-0 lg:right-16 bottom-0 lg:bottom-6 h-[75%] sm:h-[80%] lg:h-[88%] w-[60%] sm:w-[50%] lg:w-auto object-contain object-right-bottom z-10 opacity-50 lg:opacity-100 pointer-events-none"
+          // Fixed box (not w-auto): a wide action photo is scaled down to fit instead of
+          // spreading over the text and the Change Cover button.
+          className="absolute right-4 sm:right-8 lg:right-12 bottom-0 h-[68%] sm:h-[72%] lg:h-[78%] w-[55%] sm:w-[45%] lg:w-[40%] max-w-120 object-contain object-right-bottom z-10 opacity-50 lg:opacity-100 pointer-events-none"
           width={400}
           height={600}
           priority

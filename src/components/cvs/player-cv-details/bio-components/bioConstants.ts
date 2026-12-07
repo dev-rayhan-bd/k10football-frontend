@@ -17,6 +17,19 @@ import relentlessIcon from "@/assets/cvs/id/player-styles-icons/relentless.png";
 import quickStepIcon from "@/assets/cvs/id/player-styles-icons/quick step.png";
 import tricksterIcon from "@/assets/cvs/id/player-styles-icons/trickster.png";
 import whippedCrossIcon from "@/assets/cvs/id/player-styles-icons/whipped cross.png";
+// Goalkeeper playstyle badges, cut from the approved reference artwork.
+import gkShotStopperIcon from "@/assets/cvs/id/player-styles-icons/gk/shot-stopper.png";
+import gkSweeperKeeperIcon from "@/assets/cvs/id/player-styles-icons/gk/sweeper-keeper.png";
+import gkAerialCommanderIcon from "@/assets/cvs/id/player-styles-icons/gk/aerial-commander.png";
+import gkBallPlayingKeeperIcon from "@/assets/cvs/id/player-styles-icons/gk/ball-playing-keeper.png";
+import gkOneOnOneSpecialistIcon from "@/assets/cvs/id/player-styles-icons/gk/one-on-one-specialist.png";
+import gkPenaltySpecialistIcon from "@/assets/cvs/id/player-styles-icons/gk/penalty-specialist.png";
+import gkRushOutIcon from "@/assets/cvs/id/player-styles-icons/gk/rush-out.png";
+import gkFootworkIcon from "@/assets/cvs/id/player-styles-icons/gk/footwork.png";
+import gkFarReachIcon from "@/assets/cvs/id/player-styles-icons/gk/far-reach.png";
+import gkDeflectorIcon from "@/assets/cvs/id/player-styles-icons/gk/deflector.png";
+import gkCrossClaimerIcon from "@/assets/cvs/id/player-styles-icons/gk/cross-claimer.png";
+import gkBallPlayingKeeperPassingIcon from "@/assets/cvs/id/player-styles-icons/gk/ball-playing-keeper-passing.png";
 
 export const STYLE_ICONS: Record<string, any> = {
   "technical": technicalIcon,
@@ -37,6 +50,18 @@ export const STYLE_ICONS: Record<string, any> = {
   "quick-step": quickStepIcon,
   "trickster": tricksterIcon,
   "whipped-cross": whippedCrossIcon,
+  "shot-stopper": gkShotStopperIcon,
+  "sweeper-keeper": gkSweeperKeeperIcon,
+  "aerial-commander": gkAerialCommanderIcon,
+  "ball-playing-keeper": gkBallPlayingKeeperIcon,
+  "one-on-one-specialist": gkOneOnOneSpecialistIcon,
+  "penalty-specialist": gkPenaltySpecialistIcon,
+  "rush-out": gkRushOutIcon,
+  "footwork": gkFootworkIcon,
+  "far-reach": gkFarReachIcon,
+  "deflector": gkDeflectorIcon,
+  "cross-claimer": gkCrossClaimerIcon,
+  "ball-playing-keeper-passing": gkBallPlayingKeeperPassingIcon,
 };
 
 export const STRENGTH_KEYS = [
@@ -79,25 +104,6 @@ export const ALL_STYLES = [
   { id: "trickster", label: "Trickster" },
   { id: "whipped-cross", label: "Whipped Cross" },
 ];
-
-/**
- * Inline SVG icons for each GK style (blue diamond + white silhouette).
- * Keyed by GK_STYLES id.
- */
-export const GK_STYLE_SVGS: Record<string, string> = {
-  "shot-stopper": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="38" cy="38" r="10"/><path d="M60 42 Q72 30 76 44 Q72 56 60 48Z"/><circle cx="68" cy="62" r="7"/><path d="M30 52 L32 70 L48 68 L44 55Z"/></g></svg>`,
-  "sweeper-keeper": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="none" stroke="white" stroke-width="3"><rect x="28" y="30" width="44" height="28" rx="2"/><line x1="50" y1="30" x2="50" y2="58"/><circle cx="50" cy="44" r="6"/></g><path fill="white" d="M62 60 L70 70 L74 66 L66 56Z"/></svg>`,
-  "aerial-commander": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><path d="M34 50 L40 44 L50 50 L60 44 L66 50 L60 56 L50 50 L40 56Z" opacity="0.9"/><circle cx="50" cy="36" r="8"/><path d="M40 62 L60 62 L60 66 L40 66Z"/></g></svg>`,
-  "ball-playing-keeper": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="40" cy="42" r="10"/><path d="M50 42 Q64 36 72 48" fill="none" stroke="white" stroke-width="3"/><circle cx="68" cy="58" r="8"/><path d="M28 56 L38 62 L44 52 L34 46Z"/></g></svg>`,
-  "one-on-one-specialist": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="36" cy="38" r="6"/><rect x="30" y="46" width="12" height="18" rx="2"/><circle cx="64" cy="46" r="6"/><rect x="58" y="54" width="12" height="10" rx="2"/><path d="M42 54 L58 54" stroke="white" stroke-width="2" stroke-dasharray="3 2"/><circle cx="50" cy="62" r="5"/></g></svg>`,
-  "penalty-specialist": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="none" stroke="white" stroke-width="3"><rect x="28" y="30" width="44" height="28" rx="2"/></g><circle cx="50" cy="66" r="5" fill="white"/><path fill="white" d="M46 42 L48 54 L52 54 L54 42Z M44 58 L56 58 L56 62 L44 62Z"/></svg>`,
-  "rush-out": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="none" stroke="white" stroke-width="3"><rect x="28" y="30" width="30" height="22" rx="2"/></g><g fill="white"><circle cx="68" cy="54" r="6"/><rect x="62" y="62" width="12" height="14" rx="2"/><path d="M50 44 L64 48 L60 54 L48 50Z"/></g></svg>`,
-  "footwork": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><ellipse cx="38" cy="60" rx="10" ry="6" transform="rotate(-20 38 60)"/><ellipse cx="62" cy="62" rx="10" ry="6" transform="rotate(20 62 62)"/><circle cx="50" cy="40" r="10"/><path d="M44 46 Q50 56 56 46" fill="none" stroke="white" stroke-width="2.5"/></g></svg>`,
-  "far-reach": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="50" cy="62" r="8"/><path d="M50 54 L38 32 L46 30 L50 44 L54 30 L62 32Z"/><path d="M32 48 L40 44 L38 52Z" opacity="0.7"/><path d="M68 48 L60 44 L62 52Z" opacity="0.7"/></g></svg>`,
-  "deflector": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="34" cy="42" r="8"/><path d="M30 56 L38 56 L40 68 L28 68Z"/><path d="M42 50 L60 36 L64 42 L46 56Z"/><circle cx="66" cy="62" r="6"/><path d="M60 58 L72 58 L70 66 L62 66Z" opacity="0.6"/></g></svg>`,
-  "cross-claimer": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="50" cy="44" r="10"/><path d="M36 44 Q44 30 50 34 Q56 30 64 44" fill="none" stroke="white" stroke-width="2.5"/><path d="M38 50 L62 50 L60 60 L40 60Z" opacity="0.9"/><path d="M28 42 L36 46 L34 50 L26 46Z"/><path d="M72 42 L64 46 L66 50 L74 46Z"/></g></svg>`,
-  "ball-playing-keeper-passing": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="4" fill="#1a2a6c" transform="rotate(45 50 50)"/><g fill="white"><circle cx="34" cy="52" r="8"/><circle cx="66" cy="38" r="6"/><path d="M40 48 Q54 28 62 36" fill="none" stroke="white" stroke-width="3"/><path d="M60 42 L70 36 L68 48Z"/><circle cx="62" cy="62" r="5" opacity="0.7"/><path d="M42 58 L56 56 L56 62 L42 62Z" opacity="0.6"/></g></svg>`,
-};
 
 /** Goalkeeper-specific play styles (from /api/v1/players/style-options?position=GK) */
 export const GK_STYLES = [

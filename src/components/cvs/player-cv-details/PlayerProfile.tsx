@@ -32,6 +32,7 @@ import {
   calculatePositionOverall,
 } from "@/constants/positionAttributes";
 import { smartRemoveBackground } from "@/lib/utils/backgroundRemoval";
+import { resolveChatMediaUrl } from "@/components/chat/ChatAvatar";
 
 const SKILL_NAME_TO_KEY: Record<string, string> = {
   "ball control": "ballControl",
@@ -681,7 +682,21 @@ return (
                 </span>
 
                 <Image width={300} height={400} src={getFlagUrlWithFallback()} className="w-5.5 sm:w-6.5 h-3.5 sm:h-4.5 object-cover rounded-[2px] shadow-xs" alt="flag" />
-                <Image width={300} height={400} src={getClubLogoUrl()} className="w-5.5 sm:w-6.5 h-5.5 sm:h-6.5 object-contain" alt="club logo" />
+                <Image
+                  width={300}
+                  height={400}
+                  src={resolveChatMediaUrl(getClubLogoUrl())}
+                  unoptimized
+                  className="w-5.5 sm:w-6.5 h-5.5 sm:h-6.5 object-contain"
+                  alt="club logo"
+                  onError={(e) => {
+                    // A dead logo URL falls back to the default crest instead of a broken image.
+                    const target = e.currentTarget as HTMLImageElement;
+                    if (target.src.endsWith(club1.src)) return;
+                    target.srcset = "";
+                    target.src = club1.src;
+                  }}
+                />
               </div>
 
               {/* Player Image with Upload capabilities */}

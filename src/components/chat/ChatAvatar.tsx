@@ -10,6 +10,8 @@ export const resolveChatMediaUrl = (url?: string | null): string => {
   const value = (url || "").trim();
   if (!value) return "";
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  // Bundled static imports (`import x from "*.png"`) are served by Next itself.
+  if (value.startsWith("/_next/")) return value;
   try {
     const origin = new URL(process.env.NEXT_PUBLIC_API_BASE_URL || "").origin;
     return `${origin}${value.startsWith("/") ? "" : "/"}${value}`;
