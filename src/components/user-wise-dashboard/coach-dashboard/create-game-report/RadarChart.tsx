@@ -8,7 +8,21 @@ interface RadarChartProps {
   fillColor?: string;
   textColor?: string;
   gridColor?: string;
+  /** Value that reaches the outer ring. Default 100 (ratings in %). */
+  max?: number;
+  fontSize?: number;
 }
+
+/** Splits a long label into lines of roughly maxChars, on word boundaries. */
+const wrapLabel = (text: string, maxChars = 12): string[] => {
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && (last + " " + word).length <= maxChars) lines[lines.length - 1] = last + " " + word;
+    else lines.push(word);
+  }
+  return lines;
+};
 
 const RadarChart = ({
   stats,
@@ -17,6 +31,8 @@ const RadarChart = ({
   fillColor = "rgba(56, 189, 248, 0.4)",
   textColor = "#9ca3af",
   gridColor = "rgba(255,255,255,0.08)",
+  max = 100,
+  fontSize = 9,
 }: RadarChartProps) => {
   const center = size / 2;
   const r = size * 0.35; // Maximum radius
@@ -25,7 +41,8 @@ const RadarChart = ({
   // Calculate coordinates for 6 points
   const points = stats.map((stat, i) => {
     const angle = (i * 2 * Math.PI) / count - Math.PI / 2; // Start from top
-    const valueRatio = Math.max(10, Math.min(100, stat.value)) / 100;
+    const safeMax = max > 0 ? max : 100;
+    const valueRatio = Math.max(0.1, Math.min(1, stat.value / safeMax));
     const x = center + r * valueRatio * Math.cos(angle);
     const y = center + r * valueRatio * Math.sin(angle);
     return { x, y, label: stat.label, fullLabel: stat.fullLabel, value: stat.value, angle };
@@ -91,6 +108,10 @@ const RadarChart = ({
           const labelDist = r * 1.25;
           const lx = center + labelDist * Math.cos(p.angle);
           const ly = center + labelDist * Math.sin(p.angle);
+          const lines = wrapLabel(`${p.label} (${p.value})`);
+          const cos = Math.cos(p.angle);
+          const anchor = Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "start" : "end";
+          const lineHeight = fontSize * 1.15;
 
           return (
             <g key={i}>
@@ -103,13 +124,17 @@ const RadarChart = ({
                 x={lx}
                 y={ly}
                 fill={textColor}
-                fontSize="9"
+                fontSize={fontSize}
                 fontWeight="bold"
-                textAnchor="middle"
+                textAnchor={lines.length > 1 ? anchor : "middle"}
                 dominantBaseline="middle"
                 className="font-orbitron"
               >
-                {p.label} ({p.value})
+                {lines.map((line, li) => (
+                  <tspan key={li} x={lx} y={ly + (li - (lines.length - 1) / 2) * lineHeight}>
+                    {line}
+                  </tspan>
+                ))}
               </text>
             </g>
           );

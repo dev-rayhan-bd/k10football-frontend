@@ -162,22 +162,29 @@ const ReportPdfPreview = ({
     return () => observer.disconnect();
   }, []);
 
-  // Ratings are calculated by the backend when the report is submitted
-  // (`categoryRatings`, `scoutRating`/`rating` from GET /players/me/game-reports/:id).
-  // Nothing is calculated here: before submit they are simply not available yet.
-  const radarStats = Object.entries((formData?.categoryRatings ?? {}) as Record<string, unknown>)
-    .filter(([, v]) => v !== null && v !== undefined && !isNaN(Number(v)))
-    .map(([name, v]) => ({
-      label: name.slice(0, 3).toUpperCase(),
-      fullLabel: name,
-      value: Number(v),
-    }));
-  const hasCategoryRatings = radarStats.length >= 3;
+  // The radar shows the match statistics that were actually entered (non-zero),
+  // with their counts, scaled against the highest one. With many stats only
+  // the biggest RADAR_MAX_AXES are drawn, so the labels stay readable.
+  const RADAR_MAX_AXES = 10;
+  const radarStats = statItems
+    .filter((item, idx) => statItems.findIndex((other) => other.key === item.key) === idx)
+    .map((item) => ({ label: item.label.toUpperCase(), fullLabel: item.label, value: getStatValue(item.key) }))
+    .filter((s) => Number.isFinite(s.value) && s.value > 0)
+    .map((s, order) => ({ ...s, order }))
+    .sort((a, b) => b.value - a.value || a.order - b.order)
+    .slice(0, RADAR_MAX_AXES)
+    .sort((a, b) => a.order - b.order)
+    .map(({ label, fullLabel, value }) => ({ label, fullLabel, value }));
+  const radarMax = Math.max(1, ...radarStats.map((s) => s.value));
+  const hasRadarStats = radarStats.length >= 3;
 
+  // The overall rating is calculated by the backend when the report is
+  // submitted (`scoutRating`/`rating`, out of 10) and shown as a percentage.
   const rawOverall = formData?.scoutRating ?? formData?.rating;
   const overallRating: number | null =
     rawOverall !== undefined && rawOverall !== null && !isNaN(Number(rawOverall)) ? Number(rawOverall) : null;
   const overallText = overallRating === null ? "—" : String(overallRating);
+  const overallPercentText = overallRating === null ? "—" : `${Math.round(overallRating * 10)}%`;
   const AFTER_SUBMIT_HINT = "Calculated by K10 from your match statistics after the report is submitted.";
 
   // Every value shown in the PDF comes straight from formData, which is
@@ -560,11 +567,15 @@ const ReportPdfPreview = ({
             {/* Bottom section (Radar, Overall, Logos) */}
             <div className="relative z-10 flex items-center justify-between border-t-2 border-slate-200 pt-4 mb-4">
               {/* Radar Chart */}
-              <div className="flex w-45 justify-center">
-                {hasCategoryRatings ? (
+              <div className="flex w-60 shrink-0 justify-center">
+                {hasRadarStats ? (
                   <RadarChart
                     stats={radarStats}
-                    size={140}
+                    max={radarMax}
+                    size={150}
+                    fontSize={7}
+                    textColor="#475569"
+                    gridColor="rgba(0, 0, 0, 0.1)"
                     color="#0284c7"
                     fillColor="rgba(2, 132, 199, 0.25)"
                   />
@@ -574,12 +585,12 @@ const ReportPdfPreview = ({
                       <div className="flex size-35 cursor-help flex-col items-center justify-center gap-1 rounded-full border-2 border-dashed border-slate-300 p-4 text-center">
                         <IconInfoCircle size={18} className="text-slate-400" />
                         <span className="text-[9px] font-bold uppercase text-slate-500 font-orbitron">
-                          {overallRating === null ? "Category ratings available after submit" : "Category ratings not available"}
+                          Enter at least 3 match stats
                         </span>
                       </div>
                     </TooltipTrigger>
                     <TooltipContent>
-                      {overallRating === null ? AFTER_SUBMIT_HINT : "This report has no category ratings."}
+                      {"The chart shows the match statistics entered for this report."}
                     </TooltipContent>
                   </Tooltip>
                 )}
@@ -589,7 +600,7 @@ const ReportPdfPreview = ({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="cursor-help text-4xl font-black text-emerald-600 font-orbitron tracking-tighter italic">
-                      OVERALL = {overallText}
+                      OVERALL = {overallPercentText}
                     </div>
                   </TooltipTrigger>
                   <TooltipContent>
