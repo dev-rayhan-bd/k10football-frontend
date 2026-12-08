@@ -387,9 +387,12 @@ const Coaches = ({ filters, onResetFilters }: CoachesProps) => {
               getValidImg(coach.userId?.avatar) ||
               "";
 
+            // Profile photo first: coaches can change it on their CV, but have no way to
+            // change the card image, so a stale card image (e.g. a club logo saved there)
+            // used to hide their photo. The card image is only a fallback.
             const coachImgSrc =
-              (typeof cardImg === "string" && cardImg.trim()) ||
               (typeof profileImg === "string" && profileImg.trim()) ||
+              (typeof cardImg === "string" && cardImg.trim()) ||
               "/profile_placeholder.jpg";
 
             const isPlaceholder =

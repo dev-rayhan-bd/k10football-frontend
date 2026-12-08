@@ -1,5 +1,16 @@
 import { GK_SLIDE_1, GK_SLIDE_4, OUTFIELD_SLIDES } from "./MatchStatisticsForm";
 
+/**
+ * Height is always in centimetres. Any value up to 3 is read as metres
+ * (1.78 → 178) so a height typed or stored in metres still comes out right.
+ * Returns NaN when there is no number.
+ */
+export const toHeightCm = (value: unknown): number => {
+  const n = parseFloat(String(value ?? "").replace(/[^\d.]/g, ""));
+  if (isNaN(n)) return NaN;
+  return n > 0 && n <= 3 ? Math.round(n * 100) : Math.round(n);
+};
+
 /** Normalises a date string (DD-MM-YYYY, YYYY-MM-DD, ISO) to YYYY-MM-DD. */
 export const formatDateToYMD = (dateStr: string): string => {
   if (!dateStr) return "";

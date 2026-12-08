@@ -179,3 +179,19 @@ export const coachStylesFromApi = (values: unknown): string[] =>
 /** UI ids → backend enum values ("Tiki-Taka", "Park the Bus", ...). */
 export const coachStylesToApi = (ids: unknown): string[] =>
   coachStylesFromApi(ids).map((id) => ALL_COACH_STYLES.find((s) => s.id === id)!.label);
+
+/** Language levels the backend accepts (stored upper-case as `proficiency`). */
+export const LANGUAGE_LEVELS = ["Native", "Fluent", "Intermediate", "Basic"] as const;
+
+/** Any stored or typed level → the backend enum. Older data used "Beginner". */
+export const toLanguageProficiency = (level?: string): string => {
+  const v = String(level || "").trim().toUpperCase();
+  if (v === "BEGINNER") return "BASIC";
+  return ["NATIVE", "FLUENT", "INTERMEDIATE", "BASIC"].includes(v) ? v : "FLUENT";
+};
+
+/** Backend enum → label shown in the UI ("FLUENT" → "Fluent"). */
+export const languageLevelLabel = (level?: string): string => {
+  const v = toLanguageProficiency(level);
+  return v.charAt(0) + v.slice(1).toLowerCase();
+};

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 
 import RadarChart from "@/components/user-wise-dashboard/coach-dashboard/create-game-report/RadarChart";
+import { GoalDiagram, PitchDiagram } from "@/components/user-wise-dashboard/coach-dashboard/create-game-report/ReportDiagrams";
 import { useGetSingleGameReportQuery } from "@/redux/features/academy/academyApi";
 import { useGetPlayerCvByIdQuery } from "@/redux/features/player/playerApi";
 import { BASE_URL } from "@/constants/global.constant";
@@ -722,14 +723,7 @@ const GameReportPdfModal: React.FC<GameReportPdfModalProps> = ({
                         {isGK ? "Accurate Save" : "Accurate Shots"}
                       </span>
                     </div>
-                    <div className="relative overflow-hidden w-full bg-white" style={{ aspectRatio: "800/500" }}>
-                      <Image src="/goal-bar.png" alt="Goal" className="w-full h-auto block scale-[1.4] origin-[50%_90%]" width={800} height={500} />
-                      {goalMarkers?.map((marker: any, idx: number) => (
-                        <div key={idx} className="absolute w-6 h-6 -ml-3 -mt-3 flex items-center justify-center drop-shadow-lg" style={{ left: `${marker.x}%`, top: `${marker.y}%` }}>
-                          <span className="text-lg leading-none">{isGK ? "⚽" : "⚽"}</span>
-                        </div>
-                      ))}
-                    </div>
+                    <GoalDiagram markers={goalMarkers ?? []} isGK={isGK} className="w-full" />
                   </div>
 
                   {/* Pitch Diagram with Dynamic accurateAssists */}
@@ -739,24 +733,7 @@ const GameReportPdfModal: React.FC<GameReportPdfModalProps> = ({
                         {isGK ? "Accurate Saves" : "Accurate Assist"}
                       </span>
                     </div>
-                    <div className="relative w-full bg-[#092b15]" style={{ aspectRatio: "500/680" }}>
-                      <Image src="/field.png" alt="Pitch" className="w-full h-full object-cover" width={500} height={680} />
-                      {pitchMarkers?.map((line: any, idx: number) => (
-                        <svg key={idx} className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-md overflow-visible">
-                          <defs>
-                            <marker id={`arrowhead-pdf2-${idx}`} markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-                              <polygon points="0 0, 8 3, 0 6" fill="black" />
-                            </marker>
-                          </defs>
-                          <line x1={`${line.x1}%`} y1={`${line.y1}%`} x2={`${line.x2}%`} y2={`${line.y2}%`} stroke="black" strokeWidth="3" markerEnd={`url(#arrowhead-pdf2-${idx})`} />
-                          <foreignObject x={`calc(${line.x1}% - 8px)`} y={`calc(${line.y1}% - 8px)`} width="16" height="16">
-                            <div className="w-full h-full flex items-center justify-center bg-white/20 rounded-full backdrop-blur-sm shadow-sm border border-white/50">
-                              <span className="text-[10px] leading-none drop-shadow-md">⚽</span>
-                            </div>
-                          </foreignObject>
-                        </svg>
-                      ))}
-                    </div>
+                    <PitchDiagram lines={pitchMarkers ?? []} idPrefix="academy-pdf" markerSize="sm" strokeWidth={3} className="w-full" />
                   </div>
                 </div>
 

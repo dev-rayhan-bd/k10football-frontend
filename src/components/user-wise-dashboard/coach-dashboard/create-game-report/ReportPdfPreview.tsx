@@ -9,9 +9,11 @@ import { IconDownload, IconCheck, IconLoader2, IconInfoCircle } from "@tabler/ic
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
+import { GoalDiagram, PitchDiagram } from "./ReportDiagrams";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { GK_SLIDE_1, OUTFIELD_SLIDES, GK_SLIDE_4 } from "./MatchStatisticsForm";
+import { toHeightCm } from "./reportHelpers";
 
 const NA = "N/A";
 
@@ -53,14 +55,11 @@ const inlineImage = async (src: string): Promise<string | null> => {
   return null;
 };
 
+// Always centimetres (older reports saved in metres are converted).
 const formatHeight = (val: any) => {
   if (!val) return NA;
-  const num = parseFloat(String(val).replace(/[^\d.]/g, ""));
-  if (isNaN(num)) return String(val);
-  if (num > 3) {
-    return `${num} CM`;
-  }
-  return `${num.toFixed(2)} M`;
+  const cm = toHeightCm(val);
+  return isNaN(cm) ? String(val) : `${cm} CM`;
 };
 
 interface ReportPdfPreviewProps {
@@ -622,8 +621,7 @@ const ReportPdfPreview = ({
                   </span>
                 </div>
                 <div className="w-full h-64 bg-[#07152b] flex items-center justify-center overflow-hidden">
-                  <div className="relative h-full inline-block">
-                    <Image src="/goal-bar.png" alt="Goal" className="h-full w-auto block" width={800} height={500} />
+                  <GoalDiagram markers={goalMarkers ?? []} isGK={isGK} className="w-full">
                     {(!goalMarkers || goalMarkers.length === 0) && (
                       <div className="absolute inset-x-0 bottom-3 flex justify-center">
                         <span className="rounded bg-white/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-700 font-orbitron">
@@ -631,12 +629,7 @@ const ReportPdfPreview = ({
                         </span>
                       </div>
                     )}
-                    {goalMarkers?.map((marker: any, idx: number) => (
-                      <div key={idx} className="absolute w-6 h-6 -ml-3 -mt-3 flex items-center justify-center drop-shadow-lg" style={{ left: `${marker.x}%`, top: `${marker.y}%` }}>
-                        <span className="text-lg leading-none">{isGK ? "🧤" : "⚽"}</span>
-                      </div>
-                    ))}
-                  </div>
+                  </GoalDiagram>
                 </div>
               </div>
 
@@ -648,8 +641,7 @@ const ReportPdfPreview = ({
                   </span>
                 </div>
                 <div className="w-full h-64 bg-[#092b15] flex items-center justify-center overflow-hidden">
-                  <div className="relative h-full inline-block">
-                    <Image src="/field.png" alt="Pitch" className="h-full w-auto block" width={500} height={700} />
+                  <PitchDiagram lines={pitchMarkers ?? []} idPrefix="pdf" markerSize="sm" strokeWidth={3} className="h-full">
                     {(!pitchMarkers || pitchMarkers.length === 0) && (
                       <div className="absolute inset-0 flex items-center justify-center">
                         <span className="rounded bg-white/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-slate-700 font-orbitron">
@@ -657,29 +649,7 @@ const ReportPdfPreview = ({
                         </span>
                       </div>
                     )}
-                    {pitchMarkers?.map((line: any, idx: number) => {
-                      const dx = line.x2 - line.x1;
-                      const dy = line.y2 - line.y1;
-                      const dist = Math.sqrt(dx * dx + dy * dy);
-                      return (
-                        <svg key={idx} className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-md overflow-visible">
-                          <defs>
-                            <marker id={`arrowhead-pdf2-${idx}`} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                              <polygon points="0 0, 6 3, 0 6" fill="black" />
-                            </marker>
-                          </defs>
-                          {dist >= 1 && (
-                            <line x1={`${line.x1}%`} y1={`${line.y1}%`} x2={`${line.x2}%`} y2={`${line.y2}%`} stroke="black" strokeWidth="3" markerEnd={`url(#arrowhead-pdf2-${idx})`} />
-                          )}
-                          <foreignObject x={`calc(${line.x1}% - 8px)`} y={`calc(${line.y1}% - 8px)`} width="16" height="16">
-                            <div className="w-full h-full flex items-center justify-center bg-white/20 rounded-full backdrop-blur-sm shadow-sm border border-white/50">
-                              <span className="text-[10px] leading-none drop-shadow-md">⚽</span>
-                            </div>
-                          </foreignObject>
-                        </svg>
-                      );
-                    })}
-                  </div>
+                  </PitchDiagram>
                 </div>
               </div>
             </div>

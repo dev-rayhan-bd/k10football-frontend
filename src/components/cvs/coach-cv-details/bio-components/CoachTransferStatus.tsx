@@ -31,7 +31,15 @@ export const CoachTransferStatus = ({
       <div className="flex flex-col gap-3 text-sm uppercase">
         <div className={ROW_CLASS}>
           <span className="text-gray-400 shrink-0">Football Agent Contract</span>
-          <span>No</span>
+          <CMSField
+            value={coachData.footballAgentContract || "No"}
+            onUpdate={(val) => handleUpdate("footballAgentContract", val)}
+            canEdit={canEdit}
+            type="select"
+            options={["Yes", "No"]}
+            className={FIELD_CLASS}
+            inputClassName={INPUT_CLASS}
+          />
         </div>
         <div className={ROW_CLASS}>
           <span className="text-gray-400 shrink-0">Contract Until</span>
@@ -54,10 +62,11 @@ export const CoachTransferStatus = ({
           />
         </div>
         <div className={ROW_CLASS}>
-          <span className="text-gray-400 shrink-0">Agency</span>
+          {/* Club replaces Agency; it is the coach's current club (same field as the banner). */}
+          <span className="text-gray-400 shrink-0">Club</span>
           <CMSField
-            value={coachData.agency}
-            onUpdate={(val) => handleUpdate("agency", val)}
+            value={coachData.currentClub}
+            onUpdate={(val) => handleUpdate("currentClub", val)}
             canEdit={canEdit}
             className={FIELD_CLASS}
             inputClassName={INPUT_CLASS}

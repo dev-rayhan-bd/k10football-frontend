@@ -9,7 +9,7 @@ import {
 } from "@/redux/features/coach/coachApi";
 import { IUpdateCoachPayload } from "@/types/coach.type";
 import { toast } from "sonner";
-import { coachStylesToApi, COUNTRY_CODES } from "@/components/cvs/coach-cv-details/bio-components/constants";
+import { coachStylesToApi, COUNTRY_CODES, toLanguageProficiency } from "@/components/cvs/coach-cv-details/bio-components/constants";
 
 const getCountryCode = (countryName?: string) => {
   if (!countryName) return undefined;
@@ -248,7 +248,10 @@ export const useCoach = (explicitCoachId?: string) => {
         case "footballAgentContract":
           backendPayload = {
             transferStatus: {
-              footballAgentContract: field === "footballAgentContract" ? String(value) : "No",
+              // Keep the stored answer: this used to reset to "No" whenever any other
+              // transfer field (contract, agent, salary...) was saved.
+              footballAgentContract:
+                field === "footballAgentContract" ? String(value) : (coachData.footballAgentContract || "No"),
               contractUntil: field === "contractUntil" ? String(value) : (coachData.contractUntil || "June, 2026"),
               agent: field === "agent" ? String(value) : (coachData.agent || ""),
               agency: field === "agency" ? String(value) : (coachData.agency || ""),
@@ -257,13 +260,20 @@ export const useCoach = (explicitCoachId?: string) => {
             },
           };
           break;
+        case "cardStats":
+          // The backend merges cardStats, so the six attributes can be sent as-is.
+          backendPayload = { cardStats: value };
+          break;
         case "languages":
           backendPayload = {
             languages: Array.isArray(value)
-              ? value.map((l: any) => ({
-                  language: l.name || l.language || "",
-                  proficiency: (l.level || l.proficiency || "FLUENT").toUpperCase(),
-                }))
+              ? value
+                  .map((l: any) => ({
+                    language: String(l.name || l.language || "").trim(),
+                    proficiency: toLanguageProficiency(l.level || l.proficiency),
+                  }))
+                  // The backend requires a language name.
+                  .filter((l: { language: string }) => l.language)
               : value,
           };
           break;

@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useGetAllCoachesQuery } from "@/redux/features/coach/coachApi";
+import { toHeightCm } from "./reportHelpers";
 
 /** Normalises stored dates (YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY, ISO) to YYYY-MM-DD for <input type="date">. */
 const toDateInputValue = (raw?: string): string => {
@@ -295,9 +296,16 @@ const ReportDetailsForm = ({
                 <Input 
                   className="bg-[#161616] border-white/10 text-white h-12 font-bold focus:border-[#00FF62] focus:ring-1 focus:ring-[#00FF62]" 
                   value={formData.height}
+                  inputMode="decimal"
+                  placeholder="e.g. 178"
                   onChange={(e) => handleChange("height", e.target.value)}
+                  // Always centimetres: a height typed in metres (1.78) becomes 178.
+                  onBlur={(e) => {
+                    const cm = toHeightCm(e.target.value);
+                    if (!isNaN(cm) && String(cm) !== e.target.value) handleChange("height", String(cm));
+                  }}
                 />
-                <span className="absolute right-4 top-3.5 text-gray-500 text-xs font-bold font-orbitron">{parseFloat(formData.height) > 3 ? "CM" : "M"}</span>
+                <span className="absolute right-4 top-3.5 text-gray-500 text-xs font-bold font-orbitron">CM</span>
               </div>
             </div>
           </div>

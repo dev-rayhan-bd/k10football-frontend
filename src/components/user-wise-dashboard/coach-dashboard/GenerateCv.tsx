@@ -24,6 +24,7 @@ import { useGetMyCoachCvQuery } from "@/redux/features/coach/coachApi";
 import { syncFromCoachCvResponse, updateCoachField } from "@/redux/features/coach/coachSlice";
 import { cn } from "@/lib/utils";
 import { domPagesToPdf } from "@/lib/pdf/domToPdf";
+import ChatAvatar from "@/components/chat/ChatAvatar";
 
 const COUNTRY_CODES: Record<string, string> = {
   "afghanistan": "af", "albania": "al", "algeria": "dz", "andorra": "ad", "angola": "ao",
@@ -165,6 +166,10 @@ const GenerateCvCoach = () => {
     cv?.personalInformation?.fullName ||
     coachData.fullName ||
     "Coach";
+
+  // Banner shows the first name on one line and the rest of the name below it.
+  const [firstName = "", ...otherNames] = String(fullName).trim().split(/\s+/);
+  const lastName = otherNames.join(" ");
 
   const title =
     cv?.title ||
@@ -354,7 +359,8 @@ const GenerateCvCoach = () => {
               />
             </div>
             {/* Profile Image Standing Cutout or Skeleton */}
-            <div className="absolute right-0 bottom-0 h-full w-[70%] p-8 md:w-[40%] flex items-end justify-center pointer-events-none opacity-60 md:opacity-100">
+            {/* Inset from the right edge and kept below the Change Cover button */}
+            <div className="absolute right-[4%] md:right-[8%] bottom-0 h-[78%] md:h-[80%] w-[60%] md:w-[34%] flex items-end justify-center pointer-events-none opacity-60 md:opacity-100">
               {isCvLoading || isUpdating ? (
                 <div className="h-[80%] md:h-[95%] w-36 sm:w-48 md:w-56 bg-white/5 animate-pulse rounded-2xl flex flex-col items-center justify-center gap-3 border border-white/10 mb-2">
                   <IconLoader2 className="size-6 animate-spin text-[#E31B23]" />
@@ -363,7 +369,7 @@ const GenerateCvCoach = () => {
                   </span>
                 </div>
               ) : coachPhoto ? (
-                <div className="relative h-[90%] md:h-[105%] w-full flex items-end justify-center">
+                <div className="relative h-full w-full flex items-end justify-center">
                   {!isProfileImgLoaded && (
                     <div className="absolute inset-0 m-auto h-[90%] w-36 sm:w-48 md:w-56 bg-white/5 animate-pulse rounded-2xl flex items-center justify-center border border-white/10">
                       <IconLoader2 className="size-6 animate-spin text-[#E31B23]" />
@@ -376,7 +382,7 @@ const GenerateCvCoach = () => {
                     height={500}
                     onLoad={() => setIsProfileImgLoaded(true)}
                     className={cn(
-                      "h-full object-contain drop-shadow-[0_40px_80px_rgba(0,0,0,0.9)] transition-opacity duration-300",
+                      "h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_40px_80px_rgba(0,0,0,0.9)] transition-opacity duration-300",
                       isProfileImgLoaded ? "opacity-100" : "opacity-0"
                     )}
                   />
@@ -398,7 +404,8 @@ const GenerateCvCoach = () => {
                   )}
                   <div className="flex flex-col gap-2">
                     <h1 className="text-3xl md:text-6xl font-black text-white font-orbitron uppercase tracking-tighter leading-none">
-                      {fullName}
+                      <span className="block">{firstName}</span>
+                      {lastName && <span className="block">{lastName}</span>}
                     </h1>
                     <div className="flex flex-wrap items-center gap-3 md:gap-6 text-[9px] md:text-[11px] font-black uppercase tracking-[0.2em] pt-1">
                       <span className="text-[#E31B23]">{title}</span>
@@ -537,12 +544,12 @@ const GenerateCvCoach = () => {
                     className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 group hover:border-[#E31B23]/50 transition-colors"
                   >
                     <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                      <Image
-                        width={100}
-                        height={100}
-                        src={review.playerAvatar || "/avatar-placeholder.png"}
-                        className="size-10 rounded-full object-cover border border-white/10 shrink-0"
-                        alt={review.playerName || "Player"}
+                      {/* Resolves relative upload paths against the API host and falls back to
+                          the player's initial (the old "/avatar-placeholder.png" did not exist). */}
+                      <ChatAvatar
+                        src={review.playerAvatar || review.playerImage || review.avatar}
+                        name={review.playerName || "Player"}
+                        className="size-10 border border-white/10 shrink-0"
                       />
                       <div className="min-w-0">
                         <div className="text-xs sm:text-sm font-bold text-white truncate">

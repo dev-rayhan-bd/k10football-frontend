@@ -2,6 +2,7 @@
 
 import { CoachPersonalInfo } from "./bio-components/CoachPersonalInfo";
 import { CoachSeasonStats } from "./bio-components/CoachSeasonStats";
+import { CoachAttributes } from "./bio-components/CoachAttributes";
 import { CoachTransferStatus } from "./bio-components/CoachTransferStatus";
 import { CoachCupHistory } from "./bio-components/CoachCupHistory";
 import { CoachAccomplishments } from "./bio-components/CoachAccomplishments";
@@ -25,6 +26,9 @@ const CoachBioSection = ({ editable }: { editable?: boolean }) => {
             <div className="col-span-12 order-3 xl:order-0 bg-cardBg rounded-2xl md:rounded-none w-full overflow-hidden flex flex-col">
               <CoachLanguages canEdit={canEdit} />
 
+              {/* MOBILE ONLY: Coach Attributes */}
+              <CoachAttributes canEdit={canEdit} wrapperClassName="order-2 xl:hidden" />
+
               {/* MOBILE ONLY: Current Season Stats */}
               <CoachSeasonStats canEdit={canEdit} wrapperClassName="order-2 xl:hidden" />
 
@@ -43,6 +47,9 @@ const CoachBioSection = ({ editable }: { editable?: boolean }) => {
 
           {/* RIGHT COLUMN */}
           <div className="col-span-12 order-4 xl:order-0 xl:col-span-4 space-y-6 bg-cardBg h-fit">
+            {/* Coach Attributes (Desktop Only) — above the season stats */}
+            <CoachAttributes canEdit={canEdit} wrapperClassName="hidden xl:block" />
+
             {/* Current Season Stats (Desktop Only) */}
             <CoachSeasonStats canEdit={canEdit} wrapperClassName="hidden xl:block" />
 

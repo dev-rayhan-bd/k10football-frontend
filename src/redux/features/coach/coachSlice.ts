@@ -8,7 +8,7 @@ import courseLogo1 from "@/assets/cvs/id/courses-logo1.png";
 import courseLogo2 from "@/assets/cvs/id/courses-logo2.png";
 import courseLogo3 from "@/assets/cvs/id/courses-logo3.png";
 import courseLogo4 from "@/assets/cvs/id/courses-logo4.png";
-import { ICoachProfileData } from "@/types/coach.type";
+import { ICoachCardStats, ICoachProfileData } from "@/types/coach.type";
 import { coachStylesFromApi } from "@/components/cvs/coach-cv-details/bio-components/constants";
 
 export interface CoachLanguage {
@@ -67,8 +67,10 @@ export interface CoachData {
   };
   transferStatus: string;
   contractUntil: string;
+  footballAgentContract: string;
   agent: string;
   agency: string;
+  cardStats: ICoachCardStats;
   salary: string;
   statusBadge: string;
   majorTrophies: { id?: string; name: string; count: number; year?: number }[];
@@ -141,8 +143,10 @@ const initialState: CoachData = {
   transferStatus: "",
   statusBadge: "",
   contractUntil: "",
+  footballAgentContract: "No",
   agent: "",
   agency: "",
+  cardStats: { att: 0, def: 0, exp: 0, tac: 0, imp: 0, lea: 0 },
   salary: "",
   majorTrophies: [],
   coachImage: "",
@@ -227,6 +231,11 @@ export const coachSlice = createSlice({
       if (data.speciality !== undefined) state.speciality = data.speciality;
       if (data.licenseStatus !== undefined) state.licenseStatus = data.licenseStatus;
       if (data.currentClub !== undefined) state.currentClub = data.currentClub;
+      if (data.cardStats && typeof data.cardStats === "object") {
+        const c = data.cardStats as Partial<ICoachCardStats>;
+        const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+        state.cardStats = { att: num(c.att), def: num(c.def), exp: num(c.exp), tac: num(c.tac), imp: num(c.imp), lea: num(c.lea) };
+      }
       if (data.clubLogo !== undefined) state.clubLogo = data.clubLogo;
       if (data.profileImage !== undefined) {
         state.profileImage = data.profileImage;
@@ -290,6 +299,7 @@ export const coachSlice = createSlice({
         state.transferStatus = t.statusBadge || t.footballAgentContract || state.transferStatus || "";
         if (t.statusBadge !== undefined) state.statusBadge = t.statusBadge;
         if (t.contractUntil !== undefined) state.contractUntil = t.contractUntil || "";
+        if (t.footballAgentContract !== undefined) state.footballAgentContract = t.footballAgentContract || "No";
         if (t.agent !== undefined) state.agent = t.agent || "";
         if (t.agency !== undefined) state.agency = t.agency || "";
         if (t.salary !== undefined) state.salary = t.salary || "";

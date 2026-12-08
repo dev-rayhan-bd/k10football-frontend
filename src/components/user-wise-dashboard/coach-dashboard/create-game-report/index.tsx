@@ -27,7 +27,7 @@ import {
   useGetCoachGameReportsQuery,
 } from "@/redux/features/coach/coachApi";
 import { useGetSingleGameReportQuery } from "@/redux/features/academy/academyApi";
-import { formatDateToYMD, formatMinutesPlayed, getStatKeysForPosition, mapSavedReportForPreview } from "./reportHelpers";
+import { formatDateToYMD, formatMinutesPlayed, getStatKeysForPosition, mapSavedReportForPreview, toHeightCm } from "./reportHelpers";
 import {
   ICreateSelfGameReportPayload,
   ICompleteSelfGameReportPayload,
@@ -721,7 +721,8 @@ export const CreateGameReportWizard = ({
         position: savedReport.playerPosition ? savedReport.playerPosition.toUpperCase() : prev.position,
         foot: savedReport.foot ? savedReport.foot.toUpperCase() : prev.foot,
         weight: savedReport.weight ? savedReport.weight.replace("kg", "") : prev.weight,
-        height: savedReport.height ? savedReport.height.replace("m", "") : prev.height,
+        // Saved as e.g. "178cm" (older reports "1.78m"): keep just the number, in cm.
+        height: savedReport.height && !isNaN(toHeightCm(savedReport.height)) ? String(toHeightCm(savedReport.height)) : prev.height,
         matchesPlayed: "1",
         minutesPlayed: formatMinutesPlayed(savedReport.timePlayedMinutes || prev.minutesPlayed),
         manOfTheMatch: "1",
@@ -851,7 +852,7 @@ export const CreateGameReportWizard = ({
     const pPos = (urlPosition || formData.position || "").trim().toUpperCase();
     const pFoot = (formData.foot || "").trim().toUpperCase();
     const pWeight = toNum(formData.weight);
-    const pHeight = toNum(formData.height);
+    const pHeight = toHeightCm(formData.height);
     const own = formData.ownTeam?.trim() || pClub;
     const opp = formData.opponentTeam?.trim() || "";
     const gDate = formatDateToYMD(formData.gameDate || "");
@@ -1011,7 +1012,7 @@ export const CreateGameReportWizard = ({
       foot: formData.foot,
       characteristics,
       weight: unit(formData.weight, "kg"),
-      height: unit(formData.height, parseFloat(formData.height) > 3 ? "cm" : "m"),
+      height: isNaN(toHeightCm(formData.height)) ? "" : unit(String(toHeightCm(formData.height)), "cm"),
       playerId: playerId ? Number(playerId) : undefined,
       playerName: formData.playerName,
       pitchMarkers,

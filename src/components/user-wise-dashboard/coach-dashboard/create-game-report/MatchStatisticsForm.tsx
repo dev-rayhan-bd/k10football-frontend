@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Image from "next/image";
 import { IconPlayerPlay, IconPlayerStop } from "@tabler/icons-react";
+import { GoalDiagram, PitchDiagram, pointerToPercent } from "./ReportDiagrams";
 
 interface StatInputProps {
   label: string;
@@ -497,9 +498,8 @@ const MatchStatisticsForm = ({
   };
 
   const handleGoalClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
-    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+    // Relative to the diagram box, the same box the preview and PDF draw.
+    const { x, y } = pointerToPercent(e);
 
     // Add marker, max 10 markers
     if (goalMarkers.length < 10) {
@@ -516,9 +516,7 @@ const MatchStatisticsForm = ({
   const [currentLine, setCurrentLine] = React.useState<PitchLine | null>(null);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-    const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+    const { x, y } = pointerToPercent(e);
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
@@ -528,9 +526,7 @@ const MatchStatisticsForm = ({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDrawing || !currentLine) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-    const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+    const { x, y } = pointerToPercent(e);
     setCurrentLine({ ...currentLine, x2: x, y2: y });
   };
 
@@ -558,7 +554,7 @@ const MatchStatisticsForm = ({
     setCurrentLine(null);
   };
 
-  const removePitchMarker = (index: number, e: React.MouseEvent) => {
+  const removePitchMarker = (index: number, e: React.SyntheticEvent) => {
     e.stopPropagation();
     setPitchMarkers(pitchMarkers.filter((_, idx) => idx !== index));
   };
@@ -584,33 +580,18 @@ const MatchStatisticsForm = ({
           Clear
         </button>
       </div>
-      <div
+      <GoalDiagram
+        markers={goalMarkers}
+        isGK={isGK}
+        markerSize="lg"
+        onMarkerClick={removeGoalMarker}
         onClick={handleGoalClick}
-        className="relative cursor-crosshair overflow-hidden group select-none bg-black w-full"
+        className="cursor-crosshair group select-none w-full"
       >
-        <Image
-          src="/goal-bar.png"
-          alt="Goal"
-          draggable={false}
-          className="w-full h-auto transition-opacity pointer-events-none select-none block scale-[1.25] origin-[50%_90%]"
-          width={500}
-          height={500}
-        />
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-40 transition-opacity pointer-events-none">
           <span className="text-white text-xs font-semibold uppercase tracking-widest font-orbitron">Click Goal to Place Marker</span>
         </div>
-        {goalMarkers.map((marker, idx) => (
-          <div
-            key={idx}
-            onClick={(e) => removeGoalMarker(idx, e)}
-            className="absolute w-8 h-8 -ml-4 -mt-4 flex items-center justify-center hover:scale-125 transition-all cursor-pointer animate-in zoom-in duration-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-            style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
-            title="Click to remove"
-          >
-            <span className="text-2xl select-none leading-none">{isGK ? "🧤" : "⚽"}</span>
-          </div>
-        ))}
-      </div>
+      </GoalDiagram>
     </div>
   );
 
@@ -641,92 +622,21 @@ const MatchStatisticsForm = ({
             </p>
           </div>
         )}
-        <div
+        <PitchDiagram
+          lines={pitchMarkers}
+          currentLine={currentLine}
+          idPrefix={idPrefix}
+          onMarkerRemove={removePitchMarker}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          className="relative cursor-crosshair overflow-hidden group select-none w-full h-auto mx-auto max-w-125"
-          style={{ touchAction: 'none', aspectRatio: '500/700' }}
+          className="cursor-crosshair group select-none w-full mx-auto max-w-125"
+          style={{ touchAction: "none" }}
         >
-          {/* Pitch for all devices (Vertical to match PDF exactly) */}
-          <Image
-            src="/field.png"
-            alt="Football Pitch"
-            draggable={false}
-            className="w-full h-full object-cover transition-opacity pointer-events-none select-none block"
-            width={500}
-            height={700}
-          />
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-40 transition-opacity pointer-events-none">
             <span className="text-white text-xs font-semibold uppercase tracking-widest font-orbitron">Drag on Pitch to draw an arrow</span>
           </div>
-
-          <svg className="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible">
-            <defs>
-              <marker id={`arrowhead-${idPrefix}`} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
-                <polygon points="0 0, 5 2.5, 0 5" fill="black" />
-              </marker>
-              <filter id={`shadow-${idPrefix}`} x="-20%" y="-20%" width="140%" height="140%">
-                <feDropShadow dx="0" dy="1.5" stdDeviation="1" floodColor="rgba(255,255,255,0.7)" />
-              </filter>
-            </defs>
-            {pitchMarkers.map((line, idx) => {
-              const dx = line.x2 - line.x1;
-              const dy = line.y2 - line.y1;
-              const dist = Math.sqrt(dx * dx + dy * dy);
-              if (dist < 1) return null;
-              return (
-                <line
-                  key={idx}
-                  x1={`${line.x1}%`}
-                  y1={`${line.y1}%`}
-                  x2={`${line.x2}%`}
-                  y2={`${line.y2}%`}
-                  stroke="black"
-                  strokeWidth="3.5"
-                  markerEnd={`url(#arrowhead-${idPrefix})`}
-                  strokeLinecap="round"
-                  filter={`url(#shadow-${idPrefix})`}
-                />
-              );
-            })}
-            {currentLine && Math.sqrt(Math.pow(currentLine.x2 - currentLine.x1, 2) + Math.pow(currentLine.y2 - currentLine.y1, 2)) > 1 && (
-              <line
-                x1={`${currentLine.x1}%`}
-                y1={`${currentLine.y1}%`}
-                x2={`${currentLine.x2}%`}
-                y2={`${currentLine.y2}%`}
-                stroke="black"
-                strokeWidth="3.5"
-                markerEnd={`url(#arrowhead-${idPrefix})`}
-                strokeLinecap="round"
-                filter={`url(#shadow-${idPrefix})`}
-                opacity="0.8"
-              />
-            )}
-          </svg>
-
-          {pitchMarkers.map((line, idx) => (
-            <div
-              key={idx}
-              onPointerDown={(e) => { e.stopPropagation(); removePitchMarker(idx, e as any); }}
-              className="absolute -ml-3.5 -mt-3.5 w-7 h-7 flex items-center justify-center hover:scale-125 transition-all cursor-pointer animate-in zoom-in duration-200 z-30 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-              style={{ left: `${line.x1}%`, top: `${line.y1}%` }}
-              title="Click to remove"
-            >
-              <span className="text-xl select-none leading-none pointer-events-none">⚽</span>
-            </div>
-          ))}
-
-          {currentLine && (
-            <div
-              className="absolute -ml-3.5 -mt-3.5 w-7 h-7 flex items-center justify-center z-30 opacity-70 pointer-events-none"
-              style={{ left: `${currentLine.x1}%`, top: `${currentLine.y1}%` }}
-            >
-              <span className="text-xl select-none leading-none">⚽</span>
-            </div>
-          )}
-        </div>
+        </PitchDiagram>
       </div>
     </div>
   );

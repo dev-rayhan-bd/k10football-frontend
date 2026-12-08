@@ -26,6 +26,16 @@ export interface ICoachSeasonStats {
   cleanSheets?: number;
 }
 
+/** Coach attributes, stored on the coach card (`cardStats` in the API). 0–99 each. */
+export interface ICoachCardStats {
+  att: number; // Attacking
+  def: number; // Defending
+  exp: number; // Experience
+  tac: number; // Tactics
+  imp: number; // Impact
+  lea: number; // Leadership
+}
+
 export interface ICoachTransferStatus {
   footballAgentContract?: string;
   contractUntil?: string;
@@ -208,6 +218,7 @@ export interface IUpdateCoachPayload {
   accomplishments?: { text: string }[];
   majorTrophies?: { title: string; count: number; year?: number }[];
   cupsPlayed?: { year: number; tournament: string }[];
+  cardStats?: Partial<ICoachCardStats>;
   profileImage?: File | string;
   coverImage?: File | string;
   cardImage?: File | string;

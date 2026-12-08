@@ -290,8 +290,10 @@ const SiteHeader = ({
     <header
       className={`flex h-(--header-height) shrink-0 items-center justify-between gap-4 px-4 lg:px-8 border-b border-white/5 bg-[#0A0A0A]/50 backdrop-blur-sm sticky top-0 z-50 transition-transform duration-300 ${!isVisible ? "-translate-y-full" : "translate-y-0"}`}
     >
-      <div className="flex flex-1 items-center gap-4">
-        <div className="relative">
+      {/* min-w-0 lets this side shrink: without it the search kept its full width
+          and pushed the coach toggle over the language/chat controls. */}
+      <div className="flex flex-1 min-w-0 items-center gap-4">
+        <div className="relative shrink-0">
           {/* Glow effect behind the trigger */}
           <div
             className="absolute inset-0 bg-white/20 rounded-md animate-ping"
@@ -300,14 +302,14 @@ const SiteHeader = ({
           <SidebarTrigger className="text-white relative z-10 scale-125 md:scale-150 transition-transform duration-300 hover:text-[#E31B23] drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]" />
         </div>
 
-        <div className="hidden sm:block w-full max-w-2xl">
+        <div className="hidden sm:block flex-1 min-w-0 max-w-2xl">
           <GlobalPlayerSearch />
         </div>
 
-        {customToggle && <div className="flex ml-auto sm:ml-0">{customToggle}</div>}
+        {customToggle && <div className="flex shrink-0 ml-auto sm:ml-0">{customToggle}</div>}
       </div>
 
-      <div className="flex items-center gap-4 text-gray-300">
+      <div className="flex shrink-0 items-center gap-4 text-gray-300">
         {/* Parent / Athlete Switcher Toggle */}
         {isParentOrPlayerSpace && (
           <div className="flex items-center bg-white/5 rounded-lg p-1.5 sm:p-1.5 gap-2 sm:gap-1.5 mr-0 sm:mr-2 border border-white/10 shadow-inner">
