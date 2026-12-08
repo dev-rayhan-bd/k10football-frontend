@@ -37,13 +37,59 @@ export const pointerToPercent = (
   return round ? { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : { x, y };
 };
 
+/** Marker box (px) and the glyph drawn inside it. */
 const MARKER_SIZES = {
-  sm: { box: "size-5", text: "text-sm" },
-  md: { box: "size-6", text: "text-lg" },
-  lg: { box: "size-8", text: "text-2xl" },
+  sm: { box: 20, glyph: 14 },
+  md: { box: 24, glyph: 18 },
+  lg: { box: 32, glyph: 24 },
 } as const;
 
 type MarkerSize = keyof typeof MARKER_SIZES;
+
+/*
+ * Markers are drawn as images, not emoji text: html2canvas draws emoji text
+ * with the wrong baseline, which put every marker a few pixels low in the PDF.
+ * An <img> is drawn exactly in its box, so the PDF matches the screen.
+ * The emoji is rendered once into a PNG with its ink centred in the canvas.
+ */
+const emojiImageCache = new Map<string, string>();
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Segoe UI Symbol",sans-serif';
+
+const renderEmojiImage = (emoji: string): string | null => {
+  const cached = emojiImageCache.get(emoji);
+  if (cached) return cached;
+  if (typeof document === "undefined") return null;
+  const S = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.font = `100px ${EMOJI_FONT}`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const m = ctx.measureText(emoji);
+  const left = m.actualBoundingBoxLeft ?? 0;
+  const right = m.actualBoundingBoxRight ?? m.width;
+  const ascent = m.actualBoundingBoxAscent ?? 80;
+  const descent = m.actualBoundingBoxDescent ?? 20;
+  // Centre the glyph's actual ink (x-left … x+right, y-ascent … y+descent),
+  // whatever the font's metrics are.
+  const x = S / 2 - (right - left) / 2;
+  const y = S / 2 + (ascent - descent) / 2;
+  ctx.fillText(emoji, x, y);
+  const url = canvas.toDataURL("image/png");
+  emojiImageCache.set(emoji, url);
+  return url;
+};
+
+const noopSubscribe = () => () => {};
+const useEmojiImage = (emoji: string) =>
+  React.useSyncExternalStore(
+    noopSubscribe,
+    () => renderEmojiImage(emoji),
+    () => null
+  );
 
 /** A marker centred on (x, y) %. Negative margins rather than transforms, for html2canvas. */
 const PointMarker = ({
@@ -55,14 +101,27 @@ const PointMarker = ({
   ...rest
 }: { x: number; y: number; size: MarkerSize; emoji: string } & React.HTMLAttributes<HTMLDivElement>) => {
   const s = MARKER_SIZES[size];
-  const px = size === "sm" ? 10 : size === "md" ? 12 : 16;
+  const src = useEmojiImage(emoji);
   return (
     <div
-      className={cn("absolute flex items-center justify-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]", s.box, className)}
-      style={{ left: `${x}%`, top: `${y}%`, marginLeft: -px, marginTop: -px }}
+      className={cn("absolute flex items-center justify-center", className)}
+      style={{ left: `${x}%`, top: `${y}%`, width: s.box, height: s.box, marginLeft: -s.box / 2, marginTop: -s.box / 2 }}
       {...rest}
     >
-      <span className={cn("leading-none select-none pointer-events-none", s.text)}>{emoji}</span>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- data URL, drawn by html2canvas
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          className="block max-w-none select-none pointer-events-none"
+          style={{ width: s.glyph, height: s.glyph }}
+        />
+      ) : (
+        <span className="leading-none select-none pointer-events-none" style={{ fontSize: s.glyph }}>
+          {emoji}
+        </span>
+      )}
     </div>
   );
 };
