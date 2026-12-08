@@ -265,6 +265,10 @@ return url || flag1.src;
 
 const getClubLogoUrl = () => {
   const pAny = playerData as any;
+  const fifaLogo = ((cvData as any)?.fifaCardStats ?? pAny?.fifaCardStats)?.clubLogo;
+  if (typeof fifaLogo === "string" && fifaLogo.trim()) {
+    return fifaLogo.trim();
+  }
   if (pAny?.clubLogo && typeof pAny.clubLogo === "string" && pAny.clubLogo.trim()) {
     return pAny.clubLogo.trim();
   }
@@ -449,6 +453,11 @@ const currentStats = isGoalkeeper
       def: playerData.strengths?.defending ?? fifaCardApiStats?.def ?? 75,
       phy: playerData.strengths?.physical ?? fifaCardApiStats?.phy ?? 75,
     };
+
+const fifaCardClubName: string =
+  (typeof fifaCardApiStats?.currentClub === "string" && fifaCardApiStats.currentClub.trim()) ||
+  (typeof (playerData as any)?.currentClub === "string" && (playerData as any).currentClub.trim()) ||
+  "";
 
 const statLabels = isGoalkeeper
   ? { pac: "DIV", sho: "HAN", pas: "KIC", dri: "REF", def: "SPD", phy: "POS" }
@@ -814,10 +823,14 @@ return (
                 </div>
               </div>
 
-              {/* Bottom decorative spacer */}
-              <div className="absolute bottom-[13.5%] left-1/2 -translate-x-1/2 w-[80%] flex flex-col items-center justify-center z-20">
-                <div className="w-[32%] border-b border-black/10 mx-auto"></div>
-              </div>
+              {/* Current club (fifaCardStats.currentClub) */}
+              {fifaCardClubName && (
+                <div className="absolute bottom-[13.5%] left-1/2 -translate-x-1/2 w-[70%] text-center z-20">
+                  <span className="block truncate text-[10px] sm:text-xs font-black uppercase tracking-widest text-gray-900 font-heading">
+                    {fifaCardClubName}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

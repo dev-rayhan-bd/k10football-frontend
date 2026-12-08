@@ -215,7 +215,13 @@ export const ViewPlayerProfile = () => {
     ? cvData.clubHistory.find((c: any) => c?.isCurrent) || cvData.clubHistory[0]
     : null;
 
+  const fifaCardStats = cvData?.fifaCardStats ?? pAny?.fifaCardStats;
+  const fifaCardClubName: string =
+    (typeof fifaCardStats?.currentClub === "string" && fifaCardStats.currentClub.trim()) ||
+    (typeof pAny?.currentClub === "string" && pAny.currentClub.trim()) ||
+    "";
   const clubLogo =
+    (typeof fifaCardStats?.clubLogo === "string" && fifaCardStats.clubLogo.trim()) ||
     (typeof pAny?.clubLogo === "string" && pAny.clubLogo.trim()) ||
     (typeof cvData?.clubLogo === "string" && cvData.clubLogo.trim()) ||
     (typeof pAny?.currentClubLogo === "string" && pAny.currentClubLogo.trim()) ||
@@ -314,6 +320,15 @@ export const ViewPlayerProfile = () => {
                     {lastName}
                   </h3>
                 </div>
+
+                {/* Current club (fifaCardStats.currentClub) */}
+                {fifaCardClubName && (
+                  <div className="absolute bottom-[13.5%] left-1/2 -translate-x-1/2 w-[70%] text-center z-20">
+                    <span className="block truncate text-[10px] sm:text-xs font-black uppercase tracking-widest text-gray-900 font-heading">
+                      {fifaCardClubName}
+                    </span>
+                  </div>
+                )}
 
                 {/* Stats Block */}
                 <div className="absolute top-[59%] left-1/2 -translate-x-1/2 w-[86%] text-black z-20">
