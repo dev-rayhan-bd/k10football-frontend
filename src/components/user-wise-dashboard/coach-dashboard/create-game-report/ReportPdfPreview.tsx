@@ -203,7 +203,6 @@ const ReportPdfPreview = ({
     { label: "PLAYER NAME", value: show(formData.playerName) },
     { label: "CLUB NAME", value: show(formData.clubName) },
     { label: "DOB", value: show(formData.dob) },
-    { label: "MATCHES PLAYED", value: show(formData.matchesPlayed) },
     { label: "WEIGHT", value: formData.weight ? `${formData.weight} KG` : NA },
     { label: "MINUTES PLAYED", value: formData.minutesPlayed ? `${formData.minutesPlayed} MIN` : NA },
     { label: "HEIGHT", value: formatHeight(formData.height) },

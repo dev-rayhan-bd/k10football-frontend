@@ -544,6 +544,18 @@ export const CreateGameReportWizard = ({
     null;
   const hasApiReport = Boolean(apiReport);
 
+  // The statistics step shows the player's profile photo. formData.playerImage
+  // prefers the FIFA card cutout, which belongs on the PDF's card, not here.
+  const firstImage = (...values: unknown[]): string =>
+    (values.find((v) => typeof v === "string" && v.trim() && !v.includes("placeholder")) as string | undefined)?.trim() || "";
+  const ownProfile: any = !isCoach && !playerId ? myProfileResponse?.data || {} : {};
+  const statsPlayerImage =
+    firstImage(
+      apiReport?.player?.profileImage, apiReport?.player?.profileImg, apiReport?.player?.avatar, apiReport?.playerAvatar,
+      coachListPlayer?.profileImage, coachListPlayer?.profileImg, coachListPlayer?.avatar,
+      ownProfile.profileImage, ownProfile.profileImg, ownProfile.avatar
+    ) || formData.playerImage;
+
   // Sync dynamic game report from API whenever reportId is present (e.g. after Stripe redirect or direct link).
   // Runs once per report version so refetches don't wipe what the user is entering.
   const syncedReportKey = React.useRef<string | null>(null);
@@ -1422,7 +1434,7 @@ export const CreateGameReportWizard = ({
             setPitchMarkers={setPitchMarkers}
             coachFeedback={coachFeedback}
             setCoachFeedback={setCoachFeedback}
-            playerImage={formData.playerImage}
+            playerImage={statsPlayerImage}
             playerName={formData.playerName}
             onCancel={() => {
               if (isCoach) {
