@@ -93,6 +93,75 @@ const inlineRemoteImages = async (roots: HTMLElement[]) => {
 };
 
 /* ------------------------------------------------------------------ */
+/* object-fit images → background images (html2canvas ignores it)       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * html2canvas (1.4.x) ignores `object-fit`, so an <img> with object-contain /
+ * object-cover is drawn stretched to its box: flags, FIFA card backgrounds and
+ * cut-outs, icons and pitch maps came out squashed or cropped. In the cloned
+ * document each such image becomes a <div> of the same laid-out size whose
+ * background reproduces the fit (html2canvas does support background-size
+ * contain/cover and background-position). Call it from `onclone`.
+ */
+export const fixObjectFitImages = (clonedDoc: Document) => {
+  const view = clonedDoc.defaultView;
+  if (!view) return;
+  const imgs = Array.from(clonedDoc.querySelectorAll("img"));
+  // Measure everything first, then replace, so replacements can't shift what's measured next.
+  const jobs = imgs
+    .map((img) => {
+      const cs = view.getComputedStyle(img);
+      const fit = cs.objectFit;
+      if (fit !== "contain" && fit !== "cover" && fit !== "scale-down" && fit !== "none") return null;
+      const rect = img.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      // The src attribute: it holds the inlined data URL (currentSrc can still be the old URL).
+      const src = img.getAttribute("src") || img.currentSrc || "";
+      if (!src) return null;
+      return {
+        img,
+        src,
+        fit,
+        position: cs.objectPosition || "50% 50%",
+        width: cs.width,
+        height: cs.height,
+        display: cs.display === "inline" ? "inline-block" : cs.display,
+      };
+    })
+    .filter(Boolean) as {
+    img: HTMLImageElement;
+    src: string;
+    fit: string;
+    position: string;
+    width: string;
+    height: string;
+    display: string;
+  }[];
+
+  jobs.forEach(({ img, src, fit, position, width, height, display }) => {
+    const div = clonedDoc.createElement("div");
+    // Same classes and inline styles, so position/margins/radius/opacity stay as laid out.
+    if (img.className) div.className = typeof img.className === "string" ? img.className : "";
+    const inline = img.getAttribute("style");
+    if (inline) div.setAttribute("style", inline);
+    div.setAttribute("role", "img");
+    div.style.display = display;
+    div.style.width = width;
+    div.style.height = height;
+    div.style.maxWidth = "none";
+    div.style.maxHeight = "none";
+    div.style.flexShrink = "0";
+    div.style.backgroundImage = `url("${src.replace(/"/g, '\\"')}")`;
+    div.style.backgroundRepeat = "no-repeat";
+    div.style.backgroundPosition = position;
+    // scale-down / none are rare here; contain keeps the whole image visible.
+    div.style.backgroundSize = fit === "cover" ? "cover" : "contain";
+    img.replaceWith(div);
+  });
+};
+
+/* ------------------------------------------------------------------ */
 /* Complex SVGs (badge) → PNG, drawn by the browser itself              */
 /* ------------------------------------------------------------------ */
 
@@ -335,6 +404,8 @@ export const domPagesToPdf = async ({
                 svg.setAttribute("height", String(Math.round(rect.height)));
               }
             });
+            // object-contain / object-cover images (flags, cards, icons, maps).
+            fixObjectFitImages(clonedDoc);
             // Hover/entrance animations would otherwise be captured mid-way.
             const style = clonedDoc.createElement("style");
             style.textContent =

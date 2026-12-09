@@ -9,6 +9,7 @@ import { IconDownload, IconCheck, IconLoader2, IconInfoCircle } from "@tabler/ic
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
+import { fixObjectFitImages } from "@/lib/pdf/domToPdf";
 import { GoalDiagram, PitchDiagram } from "./ReportDiagrams";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -379,6 +380,8 @@ const ReportPdfPreview = ({
               img.src = data;
             }
           });
+          // html2canvas ignores object-fit: redraw those images as backgrounds.
+          fixObjectFitImages(clonedDoc);
         },
       });
       const imgData = canvas.toDataURL("image/png");
