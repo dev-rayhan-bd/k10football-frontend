@@ -97,12 +97,16 @@ const inlineRemoteImages = async (roots: HTMLElement[]) => {
 /* ------------------------------------------------------------------ */
 
 /**
- * html2canvas (1.4.x) ignores `object-fit`, so an <img> with object-contain /
- * object-cover is drawn stretched to its box: flags, FIFA card backgrounds and
- * cut-outs, icons and pitch maps came out squashed or cropped. In the cloned
- * document each such image becomes a <div> of the same laid-out size whose
- * background reproduces the fit (html2canvas does support background-size
- * contain/cover and background-position). Call it from `onclone`.
+ * html2canvas (1.4.x) draws some <img>s wrong:
+ *  - it ignores `object-fit`, so object-contain / object-cover images (flags,
+ *    FIFA card backgrounds and cut-outs, icons) came out squashed or cropped;
+ *  - for an image picked from a `srcset` "2x" entry that is smaller than 2×
+ *    (next/image: the file is smaller than the requested size), the browser
+ *    reports half its real pixel size and html2canvas draws only the top-left
+ *    quarter, enlarged (pitch maps, position icons).
+ * In the cloned document each such image becomes a <div> of the same laid-out
+ * size whose background reproduces the image and its fit; html2canvas loads
+ * backgrounds itself, at their real size. Call it from `onclone`.
  */
 export const fixObjectFitImages = (clonedDoc: Document) => {
   const view = clonedDoc.defaultView;
@@ -113,11 +117,14 @@ export const fixObjectFitImages = (clonedDoc: Document) => {
     .map((img) => {
       const cs = view.getComputedStyle(img);
       const fit = cs.objectFit;
-      if (fit !== "contain" && fit !== "cover" && fit !== "scale-down" && fit !== "none") return null;
+      const fitted = fit === "contain" || fit === "cover" || fit === "scale-down" || fit === "none";
+      if (!fitted && !img.hasAttribute("srcset")) return null;
       const rect = img.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
-      // The src attribute: it holds the inlined data URL (currentSrc can still be the old URL).
-      const src = img.getAttribute("src") || img.currentSrc || "";
+      // An inlined data URL is in the src attribute (currentSrc can still be the
+      // old URL); otherwise use the file the browser actually picked.
+      const attr = img.getAttribute("src") || "";
+      const src = attr.startsWith("data:") ? attr : img.currentSrc || attr;
       if (!src) return null;
       return {
         img,
@@ -155,8 +162,9 @@ export const fixObjectFitImages = (clonedDoc: Document) => {
     div.style.backgroundImage = `url("${src.replace(/"/g, '\\"')}")`;
     div.style.backgroundRepeat = "no-repeat";
     div.style.backgroundPosition = position;
-    // scale-down / none are rare here; contain keeps the whole image visible.
-    div.style.backgroundSize = fit === "cover" ? "cover" : "contain";
+    // fill stretches like the <img> did; scale-down / none are rare here, and
+    // contain keeps the whole image visible.
+    div.style.backgroundSize = fit === "cover" ? "cover" : fit === "fill" ? "100% 100%" : "contain";
     img.replaceWith(div);
   });
 };
